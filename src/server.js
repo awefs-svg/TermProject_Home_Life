@@ -1,18 +1,105 @@
 import express from 'express';
 import { openDb } from './db.js';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+// timingSafeEqual() : 두 해시를 비교할 때 비교 시간의 차이를 줄이는 함수
 
 const app = express();
 const port = 3000;
 const db = openDb();
 
 // app.use : Express 애플리케이션에 미들웨어를 등록하는 함수
+app.use(express.json()); // => POST /api/signup으로 전송한 아이디와 비밀번호를 req.body에서 읽을 수 있음
 // express.static('public') : public 폴더의 파일을 브라우저에 제공하는 기능
 app.use(express.static('public'));
 
 // 상품 목록 조회
-app.get('/api/items', async (req, res) => {
+app.get('/api/items', (req, res) => {
     const items = db.prepare('SELECT * FROM items ORDER BY id').all();
     res.json(items);
+});
+
+// 회원가입 API
+app.post('/api/signup', (req, res) => {
+    const { username, password } = req.body ?? {};
+    // 아이디 및 비밀번호 입력 확인
+    if( typeof username !== 'string' || !/^[a-zA-Z0-9]{3,20}$/.test(username) ||
+        typeof password !== 'string' || password.length < 8 || password.length > 80) 
+        {
+            return res.status(400).json({ message: '아이디는 영문 및 숫자 3~20자, 비밀번호는 8~80자로 입력해주세요.' });
+    }
+
+    // 아이디 중복 확인
+    const existingUser = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+    if(existingUser) {
+        return res.status(409).json({ message: '이미 사용중인 아이디입니다.' });
+    }
+
+    // 비밀번호 해시 생성
+    const salt = randomBytes(16).toString('hex');
+    const passwordHash = scryptSync(password, salt, 64).toString('hex');
+    const storedPassword = `${salt}:${passwordHash}`;
+
+    try{
+        // 신규 회원에게 200G 지급
+        const result = db.prepare
+        ('INSERT INTO users (username, password_hash, coins) VALUES (?, ?, 200)')
+        .run(username, storedPassword);
+        return res.status(201).json({ message: '회원가입이 완료되었습니다.',
+            user:{
+                id: Number(result.lastInsertRowid),
+                username,
+                coins: 200
+            }
+        });
+    } catch (error) {
+        console.error('회원가입 오류:', error);
+
+        return res.status(500).json({ message: '회원가입 중 오류가 발생했습니다.' });
+    }
+});
+
+// 로그인 API
+app.post('/api/login', (req, res) => { 
+    const {username, password} = req.body ?? {};
+
+    // 로그인 입력값 확인
+    if (typeof username !== 'string' ||
+        typeof password !== 'string' ||
+        username.length > 20 ||
+        password.length > 80) {
+            return res.status(400).json({message: '아이디와 비밀번호를 확인해주세요.'});
+        }
+    // 사용자 조회
+    const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+    if (!user){
+        return res.status(401).json({message: '아이디 또는 비밀번호가 올바르지 않습니다.'});
+    }
+    try {
+        //저장된 salt와 해시 분리
+        const [salt, savedHash] = user.password_hash.split(':');
+        if (!salt || !savedHash){ throw new Error('비밀번호 저장 형식 오류')}
+        // 입력한 비밀번호 해시 생성
+        const inputHash = scryptSync(password, salt, 64);
+        const storedHash = Buffer.from(savedHash, 'hex');
+
+        // 비밀번호 비교
+        const isMatch = inputHash.length === storedHash.length &&
+                        timingSafeEqual(inputHash, storedHash);
+        if (!isMatch){return res.status(401).json({message: '아이디 또는 비밀번호가 올바르지 않습니다.'});}
+
+        // 로그인 확인 응답
+        return res.json({
+            message: '아이디와 비밀번호가 확인되었습니다.',
+            user: { id : user.id,
+                username: user.username,
+                nickname: user.nickname,
+                character_type: user.character_type,
+                coins: user.coins }
+        });
+    } catch (error){
+        console.error('로그인 오류:', error);
+        return req.status(500).json({message: '로그인 처리 중 오류가 발생했습니다.'});
+    }
 });
 
 // app.listen() = 서버 실행

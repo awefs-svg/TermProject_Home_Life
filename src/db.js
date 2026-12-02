@@ -20,8 +20,10 @@ export function openDb() {
             id INTEGER PRIMARY KEY,
             username TEXT NOT NULL UNIQUE,
             password_hash TEXT NOT NULL,
-            coins INTEGER NOT NULL DEFAULT 100
-                CHECK (coins >= 0)
+            nickname TEXT,
+            character_type TEXT,
+            coins INTEGER NOT NULL DEFAULT 200
+                CHECK (coins >= 0) 
         );
         CREATE TABLE IF NOT EXISTS items (
             id INTEGER PRIMARY KEY,
@@ -32,7 +34,9 @@ export function openDb() {
                 CHECK (buy_price >= 0),
             width INTEGER,
             height INTEGER,
-            image_path TEXT
+            image_path TEXT,
+            sell_price INTEGER CHECK (sell_price >= 0),
+            grow_minutes INTEGER CHECK (grow_minutes >= 0)
         );
     `);
 
@@ -43,6 +47,19 @@ export function openDb() {
     }
     if (!columns.some(column => column.name === 'grow_minutes')) {
         db.exec("ALTER TABLE items ADD COLUMN grow_minutes INTEGER CHECK (grow_minutes >= 0)");
+    }
+
+    // 기존 users 테이블의 컬럼 확인
+    const userColumns = db.prepare("PRAGMA table_info(users)").all();
+
+    // 닉네임 컬럼 추가
+    if (!userColumns.some(column => column.name === 'nickname')) {
+        db.exec("ALTER TABLE users ADD COLUMN nickname TEXT");
+    }
+
+    // 캐릭터 컬럼 추가
+    if (!userColumns.some(column => column.name === 'character_type')) {
+        db.exec("ALTER TABLE users ADD COLUMN character_type TEXT");
     }
     return db;
 }
