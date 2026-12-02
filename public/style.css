@@ -1,10 +1,91 @@
 /* 전체 페이지 */
 body {
-    background-color : #fff8f0;
-    color: #4b3b32;
+    background-color : #fff9fb;
+    color: #695762;
     font-family : Arial, sans-serif;
     margin: 0;
 }
+/* 숨겨진 화면 표시 방지 */
+[hidden]{
+    display: none !important;
+}
+
+/* 로그인 및 회원가입 화면 */
+#auth-screen{
+    width: 90%;
+    max-width: 400px;
+    margin: 100px auto;
+    padding: 40px 35px;
+    background-color: #ffffff;
+    border: 1px solid #f0d9e3;
+    border-radius: 20px;
+    box-sizing: border-box;
+    text-align: center;
+    box-shadow: 0 9px 24px rgba(140, 105, 125, 0.08);
+}
+/* 로그인 화면 제목 */
+#auth-screen h1{
+    color: #695762;
+    margin-bottom: 12px;
+}
+/* 로그인 화면 설명 */
+#auth-screen p{
+    color: #98828e;
+}
+/* 아이디, 비밀번호 입력 영역 */
+#auth-form{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+}
+/* 입력창 */
+#auth-form input{
+    width: 100%;
+    padding: 13px;
+    background-color: #fff9fb;
+    border: 1px solid #f0d9e3;
+    border-radius: 9px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+/* 입력창 선택 시 */
+#auth-form input:focus{
+    outline:none;
+    border-color: #dca5bd;
+}
+
+/* 로그인 및 회원가입 버튼 */
+#auth-submit {
+    width: 100%;
+    margin: 5px 0 0;
+    padding: 13px;
+    background-color: #e8b8cd;
+    color: #553c49;
+    border: none;
+    border-radius: 9px;
+    font-weight: bold;
+}
+#auth-submit:hover{
+    background-color: #dda5be;
+}
+/* 로그인 <-> 회원가입 전환 버튼 */
+#auth-toggle{
+    background: transparent;
+    color: #759b80;
+    border: none;
+    font-weight: bold;
+}
+#auth-toggle:hover{
+    text-decoration: underline;
+}
+/* 오류 및 안내 메시지 */
+#auth-message{
+    min-height: 20px;
+    font-size: 13px;
+    color: #b45454 !important;
+}
+
 /* 상단 게임 정보 */
 header{
     background-color: #f5d9c7;
@@ -17,7 +98,6 @@ main{
 }
 /* 집 내부 및 마당 공통 영역 */
 section{
-    background-color: white;
     border: 1px solid #d9b8a4;
     border-radius: 10px;
     padding: 20px;
@@ -31,45 +111,37 @@ nav {
 }
 /* 버튼 디자인 */
 button{
-    background-color: white;
-    border: 1px solid #b88f79;
+    background-color: #ffffff;
+    color: #695762;
+    border: 1px solid #d6b5c4;
     border-radius: 5px;
     padding: 10px 15px;
     margin: 5px;
     cursor: pointer;
 }
+
 /* 집 내부 화면 */
 #inside {
-    background-color: #fff0df;
-    min-height: 250px;
-    text-align: center;
-}
-/* 마당 화면 */
-#outside {
-    background-color: #e4f0d6;
+    background-color: #fff2f7;
     min-height: 250px;
     text-align: center;
 }
 /* 집 내부 전체 영역 */
-.game-area,
-.garden-area{
+.game-area{
     width: 100%;
     max-width: 900px;
     margin: 0 auto;
     padding: 20px;
     border-radius: 15px;
     box-sizing: border-box;
+    background-color: #f9e7ef;
 }
-/* 집 내부 배경색 */
-.game-area{
-    background-color: #f8e5d0;
-}
-/* 집 내부 벽면 영역 */
+/* 집 내부 벽면 격자 */
 #wall-grid{
     width: 100%;
     aspect-ratio: 8/2;
-    background-color: #f5d9c7;
-    border: 1px solid #b88f79;
+    background-color: #f4dfe9;
+    border: 1px solid #d8b5c4;
     box-sizing: border-box;
 
     background-image: linear-gradient(to right, #d9b8a4 1px, transparent 1px),
@@ -92,16 +164,34 @@ button{
     background-size: 12.5% 16.6667% ;
     overflow: hidden;
 }
+/* 집 내부 배경색 */
+.game-area{
+    background-color: #f8e5d0;
+}
+
+
+/* 마당 화면 */
+#outside {
+    background-color: #e4f0d6;
+    min-height: 250px;
+    text-align: center;
+}
 /* 마당 전체 영역 */
 .garden-area{
-    background-color: #d9edc7;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+    border-radius: 15px;
+    box-sizing: border-box;
+    background-color: #e5f0e4;
 }
 /* 마당 자유 배치 격자 */
 #garden-grid{
     width: 100%;
     aspect-ratio: 8/6;
-    background-color: #e4f0d6;
-    border: 1px solid #85a76b;
+    background-color: #eff7ed;
+    border: 1px solid #a9c8ad;
     box-sizing: border-box;
 
     background-image: linear-gradient(to right, #a3c28a 1px, transparent 1px),
@@ -109,6 +199,7 @@ button{
 
     background-size: 12.5% 16.6667% ;
 }
+
 /* 배치된 인테리어 아이템 */
 .placed-furniture{
     position: absolute;
@@ -120,7 +211,7 @@ button{
 }
 /* 가구 배치 상태 안내 */
 #placement-message {
-    color: #86634e;
+    color: #806b77;
     font-size: 14px;
     margin: 10px 0;
     min-height: 20px;

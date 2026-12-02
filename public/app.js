@@ -1,3 +1,86 @@
+// 로그인 성공 시 발급받는 JWT
+let accessToken = null;
+// HTML 요소 가져오기
+const authScreen = document.getElementById('auth-screen');
+const gameScreen = document.getElementById('game-screen');
+const authForm = document.getElementById('auth-form');
+const authSubmit = document.getElementById('auth-submit');
+const authToggle = document.getElementById('auth-toggle');
+const authMessage = document.getElementById('auth-message');
+const userCoins = document.getElementById('user-coins');
+
+// 현재 화면 모드 (false: 로그인 , true: 회원가입)
+let isSignup = false;
+
+// 로그인한 사용자 정보 및 코인 조회
+async function loadUser() {
+    const response = await fetch('/api/me',{
+        headers:{Authorization: `Bearer ${accessToken}`}
+    });
+    const user = await response.json();
+
+    if(!response.ok){ throw new Error(user.message || '사용자 정보를 불러오지 못했습니다.');}
+    // DB에 저장된 보유 코인 표시
+    userCoins.textContent = user.coins;
+    return user;
+}
+
+// 회원가입 <-> 로그인 화면 전환
+authToggle.addEventListener('click', function(){
+    isSignup = !isSignup;
+    authSubmit.textContent = isSignup ? '회원가입' : '로그인';
+    authToggle.textContent = isSignup ? '로그인하기' : '회원가입';
+    authMessage.textContent = '';
+});
+
+// 회원가입 및 로그인 요청
+authForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    
+    const url = isSignup ? '/api/signup' : '/api/login';
+    authMessage.textContent = '';
+    authSubmit.disabled = true;
+
+    // 새로운 로그인 요청을 시작할 때 이전 인증 정보 초기화
+    if(!isSignup){ accessToken = null; }
+    try{
+        const response = await fetch(url,{
+            method: 'POST',
+            headers:{'Content-Type' : 'application/json'},
+            body: JSON.stringify({ username, password })
+        });
+        const result = await response.json();
+        if(!response.ok){ throw new Error(result.message || '요청에 실패했습니다.');}
+        
+        // 회원가입 성공 시 로그인 화면으로 전환
+        if (isSignup){
+            isSignup = false;
+            authSubmit.textContent = '로그인';
+            authToggle.textContent = '회원가입';
+
+            authMessage.textContent = '회원가입이 완료되었습니다. 로그인해주세요.';
+            return;
+        }
+        // 로그인 성공 시 JWT 저장
+        accessToken = result.accessToken;
+
+        // 로그인한 사용자의 실제 코인 조회
+        await loadUser();
+
+        // 게임 화면 표시
+        authScreen.hidden = true;
+        gameScreen.hidden = false;
+    } catch(error){
+        accessToken = null;
+        authMessage.textContent = error.message;
+    } finally{
+        authSubmit.disabled = false;
+    }
+});
+
+// 게임 코드 
 function showInside() {
     document.getElementById('inside').style.display = 'block';
     document.getElementById('outside').style.display = 'none';
