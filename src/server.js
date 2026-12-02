@@ -2,10 +2,36 @@ import express from 'express';
 import { openDb } from './db.js';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 // timingSafeEqual() : 두 해시를 비교할 때 비교 시간의 차이를 줄이는 함수
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createAccessToken, authMiddleware } from './auth.js';
 
 const app = express();
 const port = 3000;
 const db = openDb();
+
+// JWT 비밀키 파일 경로
+const keyPath = fileURLToPath(new URL('../data/jwt-secret.txt', import.meta.url));
+// 환경 변수에 비밀키가 있으면 우선 사용
+let secret = process.env.JWT_SECRET;
+
+if(!secret){
+    try{
+        // 기존 비밀키 읽기
+        secret = readFileSync(keyPath,'utf8').trim();
+    } catch(error){
+        if(error.code !== 'ENOENT' ) throw error;
+        // 비밀키 파일이 없으면 새로 생성
+        secret = randomBytes(48).toString('hex');
+        writeFileSync(keyPath, secret, {mode:0o600, flag: 'wx'});
+    }
+}
+if (secret.length<32){
+    throw new Error('JWT_SECRET은 32자 이상이어야 합니다.')
+}
+
+// JWT 인증 미들웨어 생성
+const requireAuth = authMiddleware(db, secret);
 
 // app.use : Express 애플리케이션에 미들웨어를 등록하는 함수
 app.use(express.json()); // => POST /api/signup으로 전송한 아이디와 비밀번호를 req.body에서 읽을 수 있음
@@ -87,9 +113,13 @@ app.post('/api/login', (req, res) => {
                         timingSafeEqual(inputHash, storedHash);
         if (!isMatch){return res.status(401).json({message: '아이디 또는 비밀번호가 올바르지 않습니다.'});}
 
+        // 비밀번호 검증 성공 후 JWT 생성
+        const accessToken = createAccessToken(user, secret);
+
         // 로그인 확인 응답
         return res.json({
             message: '아이디와 비밀번호가 확인되었습니다.',
+            accessToken,
             user: { id : user.id,
                 username: user.username,
                 nickname: user.nickname,
@@ -98,9 +128,12 @@ app.post('/api/login', (req, res) => {
         });
     } catch (error){
         console.error('로그인 오류:', error);
-        return req.status(500).json({message: '로그인 처리 중 오류가 발생했습니다.'});
+        return res.status(500).json({message: '로그인 처리 중 오류가 발생했습니다.'});
     }
 });
+
+// 로그인한 사용자 정보 조회
+app.get('/api/me', requireAuth,(req, res) => { res.json(req.user); });
 
 // app.listen() = 서버 실행
 app.listen(port, ()=>{console.log('서버가 실행되었습니다.');});
