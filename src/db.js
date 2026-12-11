@@ -38,6 +38,27 @@ export function openDb() {
             sell_price INTEGER CHECK (sell_price >= 0),
             grow_minutes INTEGER CHECK (grow_minutes >= 0)
         );
+        CREATE TABLE IF NOT EXISTS inventory_items (
+        id INTEGER PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        item_id INTEGER NOT NULL,
+        FOREIGN KEY (user_id)
+            REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (item_id)
+            REFERENCES items(id)
+        );
+        CREATE TABLE IF NOT EXISTS item_placements(
+        id INTEGER PRIMARY KEY,
+        inventory_item_id INTEGER NOT NULL UNIQUE,
+        area TEXT NOT NULL
+            CHECK (area IN ('inside', 'wall', 'garden')),
+        grid_x INTEGER NOT NULL CHECK (grid_x >= 0),
+        grid_y INTEGER NOT NULL CHECK (grid_y >= 0),
+        rotated INTEGER NOT NULL DEFAULT 0
+            CHECK (rotated IN (0, 1)),
+        FOREIGN KEY (inventory_item_id)
+            REFERENCES inventory_items(id) ON DELETE CASCADE
+        );
     `);
 
     // 기존 items 테이블에 필요한 컬럼 추가

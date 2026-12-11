@@ -133,7 +133,71 @@ app.post('/api/login', (req, res) => {
 });
 
 // 로그인한 사용자 정보 조회
-app.get('/api/me', requireAuth,(req, res) => { res.json(req.user); });
+app.get('/api/inventory', requireAuth,(req, res) => { 
+    try{
+        const inventory = db.prepare(`SELECT inv.id AS inventory_id, inv.item_id, items.name,items.category, 
+            items.subcategory, items.width, items.height, items.image_path,p.area,p.grid_x,p.grid_y,p.rotated
+            FROM inventory_items AS inv
+            JOIN items ON inv.item_id = items.id
+            LEFT JOIN item_placements AS p ON inv.id = p.inventory_item_id
+            WHERE inv.user_id = ?
+            ORDER BY inv.id`).all(req.user.id);
+        res.json(inventory);
+    } catch(error){
+        console.error('보관함 조회 오류:', error);
+        res.status(500).json({message:'보관함 조회 중 오류가 발생했습니다.'});
+    }
+});
+
+// 상점에서 아이템 구매
+app.post('/api/shop/buy', requireAuth, (req, res) => {
+    const {itemId} = req.body ?? {};
+    // 상품 ID 검사
+    if (!Number.isSafeInteger(itemId) || itemId <= 0){
+        return res.status(400).json({message: '올바른 상품을 선택해주세요.'});
+    }
+    try {
+        // 구매 중 코인과 인벤토리가 함께 변경되도록 트랜잭션 시작
+        db.exec('BEGIN IMMEDIATE');
+        // 상품 정보 조회
+        const item = db.prepare(
+            'SELECT id, name, buy_price FROM items WHERE id = ?'
+        ).get(itemId);
+        if (!item){
+            db.exec('ROLLBACK');
+            return res.status(400).json({message: '존재하지 않는 상품입니다.'});
+        }
+        // 코인이 충분할 때만 차감
+        const updateResult = db.prepare(`UPDATE users
+            SET coins = coins - ?
+            WHERE id = ? AND coins >= ?`).run(item.buy_price, req.user.id, item.buy_price);
+        
+        // 변경된 코인 조회
+        const user = db.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.id);
+
+        // 코인 차감과 아이템 지급 확정
+        db.exec('COMMIT');
+        res.status(201).json({
+            message:'상품 구매가 완료되었습니다.',
+            inventory_id: Number(result.lastInsertRowid),
+            item:{
+                id: item.id,
+                name: item.name,
+                price: item.buy_price
+            },
+            coins: user.coins
+        });
+    }catch(error){
+        // 요류가 발생하면 트랜잭션 되돌리기
+        try{
+            if(db.isTransaction){
+                db.exec('ROLLBACK');
+            }
+        }catch(rollbackError){
+            console.error('구매 롤백 오류:', rollbackError);
+        }
+    }
+})
 
 // app.listen() = 서버 실행
 app.listen(port, ()=>{console.log('서버가 실행되었습니다.');});
