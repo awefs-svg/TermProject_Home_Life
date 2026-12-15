@@ -273,8 +273,9 @@ button{
     border-radius: 9px;
 }
 
-/* 상점 카테고리 영역 */
-#shopCategories{
+/* 상점 및 보관함 카테고리 영역 */
+#shopCategories,
+#inventoryCategories{
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -387,7 +388,198 @@ button{
 
 /* 작은 화면에서 상품을 2개씩 표시 */
 @media (max-width: 600px){
-    #shopItems{
+    #shopItems,
+    #inventoryItems{
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* 보관함 상태별 분류 버튼 */
+#inventoryCategories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+}
+
+#inventoryCategories button {
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+#inventoryCategories button:hover {
+    background-color: #e8cfc5;
+}
+
+/* 현재 선택된 버튼 */
+#inventoryCategories button.active {
+    background-color: #d9b4ad;
+    color: #75584a;
+    font-weight: bold;
+    border-color: #b98e85;
+}
+
+/* 보관함 상품 배치 */
+#inventoryItems {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+@media (max-width: 600px) {
+    #inventoryItems {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 설치 취소 버튼 */
+#cancelPlacementBtn {
+    background-color: #f1d2ce;
+    color: #9c514b;
+    border-color: #c99a95;
+}
+
+#cancelPlacementBtn:hover {
+    background-color: #e6b8b2;
+}
+
+/* 가구 설치 중에만 버튼 표시 */
+#rotateFurnitureBtn[hidden],
+#cancelPlacementBtn[hidden],
+#placement-message[hidden] {
+    display: none;
+}
+
+/* 실제 가구 이미지 적용 대비 */
+.placed-furniture img,
+.furniture-preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+/* 로그아웃 버튼 */
+header{
+    position: relative;
+}
+
+#logoutBtn{
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background-color: #fffaf4;
+    color: #75584a;
+    border: 1px solid #d9b8a4;
+    border-radius: 8px;
+}
+
+/* 수정: 설치된 가구 클릭 가능 */
+.placed-furniture{
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.placed-furniture:hover{
+    background-color: rgba(117, 155, 128, 0.15);
+    border-radius: 5px;
+}
+
+/* 가구 관리 모달 */
+#furnitureModal{
+    width: 400px;
+}
+
+#furnitureImage{
+    margin-top: 15px;
+    height: 120px;
+}
+
+/* 가구 관리 버튼 */
+.furniture-actions{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.furniture-actions button{
+    margin: 0;
+    padding: 12px;
+    border-radius: 9px;
+    font-weight: bold;
+}
+
+#moveFurnitureBtn{
+    background-color: #dce6d4;
+    color: #52664a;
+}
+
+#storeFurnitureBtn{
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+/* 판매 버튼 */
+.sell-btn,
+.shop-card button.sell-btn{
+    background-color: #f1d2ce;
+    color: #9c514b;
+    margin-top: 8px;
+}
+
+.sell-btn:hover,
+.shop-card button.sell-btn:hover:not(:disabled){
+    background-color: #e6b8b2;
+}
+
+/* 공통 확인 모달 */
+#confirmModal{
+    width: 340px;
+    max-width: 85vw;
+    padding: 28px;
+    text-align: center;
+    background-color: #fffaf4;
+    border: 1px solid #d9b8a4;
+    border-radius: 18px;
+}
+
+#confirmTitle{
+    color: #75584a;
+    margin-top: 0;
+}
+
+#confirmMessage{
+    color: #806b5c;
+    line-height: 1.7;
+    white-space: pre-line;
+    margin: 20px 0;
+}
+
+.confirm-actions{
+    display: flex;
+    gap: 10px;
+}
+
+.confirm-actions button{
+    flex: 1;
+    margin: 0;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+#confirmCancelBtn{
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+#confirmOkBtn{
+    background-color: #dce6d4;
+    color: #52664a;
+}
+
+#confirmOkBtn.danger{
+    background-color: #f1d2ce;
+    color: #9c514b;
 }

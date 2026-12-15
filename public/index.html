@@ -39,6 +39,7 @@
         <header> 
             <h1>어서와, 우리집!</h1>
             <p>보유 코인 : <span id="user-coins">0</span> G</p>
+            <button id="logoutBtn">로그아웃</button>
         </header>
         <main>
             <!--집 내부 화면-->
@@ -49,12 +50,10 @@
                     <div id="wall-grid"></div>
 
                     <!-- 임시 가구 배치 버튼 -->
-                    <button onclick="selectFurniture('bear')">곰인형 배치하기</button>
-                    <button onclick="selectFurniture('sofa')">소파 배치하기</button>
-                    <button onclick="rotateFurniture()">가구 회전</button>
-                    
+                    <button id="rotateFurnitureBtn" onclick="rotateFurniture()" hidden>가구 회전</button>
+                    <button id="cancelPlacementBtn" onclick="cancelPlacement()" hidden>설치 취소</button>
                     <!-- 가구 배치 상태 안내 -->
-                    <p id="placement-message">배치할 가구를 선택하세요.</p>
+                    <p id="placement-message" hidden>배치할 가구를 선택하세요.</p>
 
                     <!-- 바닥 기구 배치 영역 -->
                     <div id="house-grid"></div>
@@ -76,9 +75,28 @@
             <button onclick="showInside()">집 내부</button>
             <button onclick="showOutside()">마당</button>
             <button id="shopBtn">상점</button>
-            <button>인벤토리</button>
+            <button id="inventoryBtn">보관함</button>
         </nav>
     </div>
+
+    <!-- 보관함 모달 -->
+    <dialog id="inventoryModal" class="game-modal">
+        <div class="modal-header">
+            <h2>보관함</h2>
+            <button id="closeInventoryBtn">닫기</button>
+        </div>
+        <!-- 보관함 상태별 분류 -->
+        <div id="inventoryCategories">
+            <button data-status="all">전체</button>
+            <button data-status="stored">보관 중</button>
+            <button data-status="placed">설치 완료</button>
+        </div>
+        <!-- 보관함 안내 메시지 -->
+        <p id="inventoryMessage"></p>
+        <!-- 구매한 아이템 목록 -->
+        <div id="inventoryItems"></div>
+    </dialog>
+
     <!-- 상점 모달 -->
     <dialog id="shopModal" class="game-modal">
         <div class="modal-header">
@@ -100,6 +118,32 @@
         <p id="shopMessage"></p>
         <!-- 상품 목록 -->
         <div id="shopItems"></div>
+    </dialog>
+
+    <!-- 설치된 가구 관리 모달 -->
+    <dialog id="furnitureModal" class="game-modal">
+        <div class="modal-header">
+            <h2 id="furnitureName">가구 관리</h2>
+            <button id="closeFurnitureBtn">닫기</button>
+        </div>
+        <div id="furnitureImage" class="shop-item-image"></div>
+        <div class="furniture-actions">
+            <button id="moveFurnitureBtn">위치 변경</button>
+            <button id="storeFurnitureBtn">보관함으로 회수</button>
+            <button id="sellFurnitureBtn" class="sell-btn">판매하기</button>
+        </div>
+        <p id="furnitureMessage"></p>
+    </dialog>
+    <!-- 공통 확인 모달 -->
+    <dialog id="confirmModal" class="game-modal">
+        <h2 id="confirmTitle">확인</h2>
+
+        <p id="confirmMessage"></p>
+
+        <div class="confirm-actions">
+            <button id="confirmCancelBtn">취소</button>
+            <button id="confirmOkBtn">확인</button>
+        </div>
     </dialog>
     <script src="app.js"></script>
 </body>

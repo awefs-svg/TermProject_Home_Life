@@ -136,15 +136,29 @@ app.post('/api/login', (req, res) => {
 app.get('/api/me', requireAuth, (req, res) => {res.json(req.user);});
 
 // 보관함 조회
-app.get('/api/inventory', requireAuth,(req, res) => { 
+app.get('/api/inventory', requireAuth, (req, res) => {
     try{
-        const inventory = db.prepare(`SELECT inv.id AS inventory_id, inv.item_id, items.name,items.category, 
-            items.subcategory, items.width, items.height, items.image_path,p.area,p.grid_x,p.grid_y,p.rotated
+        const inventory = db.prepare(`
+            SELECT inv.id AS inventory_id,
+                   inv.item_id,
+                   items.name,
+                   items.category,
+                   items.subcategory,
+                   items.buy_price,
+                   items.width,
+                   items.height,
+                   items.image_path,
+                   p.area,
+                   p.grid_x,
+                   p.grid_y,
+                   p.rotated
             FROM inventory_items AS inv
             JOIN items ON inv.item_id = items.id
-            LEFT JOIN item_placements AS p ON inv.id = p.inventory_item_id
+            LEFT JOIN item_placements AS p
+                ON inv.id = p.inventory_item_id
             WHERE inv.user_id = ?
-            ORDER BY inv.id`).all(req.user.id);
+            ORDER BY inv.id
+        `).all(req.user.id);
         res.json(inventory);
     } catch(error){
         console.error('보관함 조회 오류:', error);
@@ -216,6 +230,241 @@ app.post('/api/shop/buy', requireAuth, (req, res) => {
         // 오류 응답 반환
         console.error('상품 구매 오류:', error);
         return res.status(500).json({message: '상품 구매 중 오류가 발생했습니다.'});
+    }
+});
+
+// 구매한 아이템 배치 API
+function savePlacement(req, res){
+    const { inventory_id, area, grid_x, grid_y, rotated } = req.body ?? {};
+    // 설치와 이동 요청 구분
+    const isMoving = req.method === "PUT";
+
+    // 요청 데이터 검사
+    if (!Number.isSafeInteger(inventory_id) ||
+        inventory_id <= 0 ||
+        !Number.isSafeInteger(grid_x) ||
+        !Number.isSafeInteger(grid_y) ||
+        grid_x < 0 || grid_y < 0 ||
+        area !== 'inside' ||
+        ![0, 1].includes(rotated)) {
+        return res.status(400).json({message: '올바른 배치 정보를 입력해주세요.'});
+    }
+    try {
+        db.exec('BEGIN IMMEDIATE');
+        // 사용자 소유 아이템인지 확인
+        const item = db.prepare(`
+            SELECT inv.id, items.category,
+                   items.width, items.height
+            FROM inventory_items AS inv
+            JOIN items ON inv.item_id = items.id
+            WHERE inv.id = ? AND inv.user_id = ?
+        `).get(inventory_id, req.user.id);
+
+        if (!item) {
+            db.exec('ROLLBACK');
+            return res.status(404).json({message: '보유한 아이템이 아닙니다.'});
+        }
+
+        // 현재 설치 가능한 상품인지 확인
+        if ((item.category !== 'furniture' &&
+             item.category !== 'decoration') ||
+            !item.width || !item.height) {
+            db.exec('ROLLBACK');
+            return res.status(400).json({message: '설치할 수 없는 상품입니다.'});
+        }
+
+        // 이미 설치된 아이템인지 확인
+        const existing = db.prepare(`
+            SELECT id FROM item_placements
+            WHERE inventory_item_id = ?
+        `).get(inventory_id);
+
+        if (!isMoving && existing) {
+            db.exec('ROLLBACK');
+            return res.status(409).json({message: '이미 설치된 아이템입니다.'});
+        }
+        if (isMoving && !existing) {
+            db.exec('ROLLBACK');
+            return res.status(400).json({message: '설치되지 않은 아이템입니다.'});
+        }
+
+        // 회전 상태에 따른 가구 크기
+        const width = rotated ? item.height : item.width;
+        const height = rotated ? item.width : item.height;
+
+        // 집 내부 격자 범위 검사 (8 x 6)
+        if (grid_x + width > 8 ||
+            grid_y + height > 6) {
+            db.exec('ROLLBACK');
+            return res.status(400).json({message: '배치 영역을 벗어났습니다.'});
+        }
+
+        // 이동할 가구 자신의 기존 위치는 충돌 검사에서 제외
+        const placements = db.prepare(`
+            SELECT p.grid_x, p.grid_y, p.rotated,
+                   items.width, items.height
+            FROM item_placements AS p
+            JOIN inventory_items AS inv
+                ON p.inventory_item_id = inv.id
+            JOIN items ON inv.item_id = items.id
+            WHERE inv.user_id = ?
+              AND p.area = ?
+              AND inv.id != ?
+        `).all(req.user.id, area, inventory_id);
+
+        // 기존 가구와 충돌하는지 확인
+        for (const placed of placements) {
+            const placedWidth = placed.rotated ? placed.height : placed.width;
+            const placedHeight = placed.rotated ? placed.width : placed.height;
+
+            const collision =
+                grid_x < placed.grid_x + placedWidth &&
+                grid_x + width > placed.grid_x &&
+                grid_y < placed.grid_y + placedHeight &&
+                grid_y + height > placed.grid_y;
+
+            if (collision) {
+                db.exec('ROLLBACK');
+                return res.status(409).json({message: '다른 가구와 배치 위치가 겹칩니다.'});
+            }
+        }
+        // 기존 가구 위치 변경
+        if (isMoving){
+            db.prepare(`
+                UPDATE item_placements
+                SET area = ?, grid_x = ?,
+                    grid_y = ?, rotated = ?
+                WHERE inventory_item_id = ?
+            `).run(area, grid_x, grid_y, rotated, inventory_id);
+        }
+        // 배치 정보 DB 저장
+        else{
+            db.prepare(`
+                INSERT INTO item_placements
+                    (inventory_item_id, area,
+                    grid_x, grid_y, rotated)
+                VALUES (?, ?, ?, ?, ?)
+            `).run(inventory_id, area, grid_x, grid_y, rotated);
+        }
+        db.exec('COMMIT');
+        return res.status(isMoving ? 200 : 201 ).json({
+            message: isMoving ? '가구 위치가 변경되었습니다.' : '가구가 배치되었습니다.'});
+    } catch (error) {
+        if (db.isTransaction) {
+            db.exec('ROLLBACK');
+        }
+        console.error('가구 배치 오류:', error);
+        return res.status(500).json({message: '가구 배치 중 오류가 발생했습니다.'});
+    }
+}
+
+// 신규 가구 설치
+app.post('/api/inventory/place', requireAuth, savePlacement);
+
+// 기존 가구 이동
+app.put('/api/inventory/place', requireAuth, savePlacement);
+
+// 가구 보관함으로 회수
+app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
+
+    const inventoryId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(inventoryId) || inventoryId <= 0){
+        return res.status(400).json({
+            message: '잘못된 아이템 정보입니다.'
+        });
+    }
+
+    try{
+        // 자신의 아이템 배치 정보만 삭제
+        const result = db.prepare(`
+            DELETE FROM item_placements
+            WHERE inventory_item_id IN (
+                SELECT id FROM inventory_items
+                WHERE id = ? AND user_id = ?
+            )
+        `).run(inventoryId, req.user.id);
+
+        if (result.changes === 0){
+            return res.status(404).json({
+                message: '회수할 수 없는 아이템입니다.'
+            });
+        }
+
+        return res.json({
+            message: '보관함으로 회수했습니다.'
+        });
+
+    }catch(error){
+        console.error('가구 회수 오류:', error);
+
+        return res.status(500).json({
+            message: '가구 회수 중 오류가 발생했습니다.'
+        });
+    }
+});
+
+// 추가: 보유 아이템 판매
+app.post('/api/inventory/sell', requireAuth, (req, res) => {
+    const { inventory_id } = req.body ?? {};
+    if (!Number.isSafeInteger(inventory_id) || inventory_id <= 0){
+        return res.status(400).json({
+            message: '잘못된 아이템 정보입니다.'
+        });
+    }
+    try{
+        db.exec('BEGIN IMMEDIATE');
+        // 사용자 소유 아이템 및 구매 가격 확인
+        const item = db.prepare(`
+            SELECT inv.id, items.name, items.buy_price
+            FROM inventory_items AS inv
+            JOIN items ON inv.item_id = items.id
+            WHERE inv.id = ? AND inv.user_id = ?
+        `).get(inventory_id, req.user.id);
+
+        if (!item){
+            db.exec('ROLLBACK');
+
+            return res.status(404).json({
+                message: '판매할 수 없는 아이템입니다.'
+            });
+        }
+        // 구매 가격의 50% 지급
+        const sellPrice = Math.floor(item.buy_price / 2);
+        // 설치된 아이템이라면 배치 정보 제거
+        db.prepare(`
+            DELETE FROM item_placements
+            WHERE inventory_item_id = ?
+        `).run(inventory_id);
+        // 보관함에서 아이템 제거
+        db.prepare(`
+            DELETE FROM inventory_items
+            WHERE id = ? AND user_id = ?
+        `).run(inventory_id, req.user.id);
+        // 판매 금액 지급
+        db.prepare(`
+            UPDATE users
+            SET coins = coins + ?
+            WHERE id = ?
+        `).run(sellPrice, req.user.id);
+
+        const user = db.prepare(`
+            SELECT coins FROM users WHERE id = ?
+        `).get(req.user.id);
+        db.exec('COMMIT');
+        return res.json({
+            message: item.name + ' 판매 완료',
+            sell_price: sellPrice,
+            coins: user.coins
+        });
+    }catch(error){
+        if (db.isTransaction){
+            db.exec('ROLLBACK');
+        }
+        console.error('아이템 판매 오류:', error);
+        return res.status(500).json({
+            message: '아이템 판매 중 오류가 발생했습니다.'
+        });
     }
 });
 
