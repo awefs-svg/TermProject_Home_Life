@@ -133,6 +133,9 @@ app.post('/api/login', (req, res) => {
 });
 
 // 로그인한 사용자 정보 조회
+app.get('/api/me', requireAuth, (req, res) => {res.json(req.user);});
+
+// 보관함 조회
 app.get('/api/inventory', requireAuth,(req, res) => { 
     try{
         const inventory = db.prepare(`SELECT inv.id AS inventory_id, inv.item_id, items.name,items.category, 
@@ -156,15 +159,19 @@ app.post('/api/shop/buy', requireAuth, (req, res) => {
     if (!Number.isSafeInteger(itemId) || itemId <= 0){
         return res.status(400).json({message: '올바른 상품을 선택해주세요.'});
     }
+    // 트랜잭션 시작 여부 확인
+    let transactionStrarted = false;
     try {
         // 구매 중 코인과 인벤토리가 함께 변경되도록 트랜잭션 시작
         db.exec('BEGIN IMMEDIATE');
+        transactionStrarted = true;
         // 상품 정보 조회
         const item = db.prepare(
             'SELECT id, name, buy_price FROM items WHERE id = ?'
         ).get(itemId);
         if (!item){
             db.exec('ROLLBACK');
+            transactionStrarted = false;
             return res.status(400).json({message: '존재하지 않는 상품입니다.'});
         }
         // 코인이 충분할 때만 차감
@@ -172,11 +179,21 @@ app.post('/api/shop/buy', requireAuth, (req, res) => {
             SET coins = coins - ?
             WHERE id = ? AND coins >= ?`).run(item.buy_price, req.user.id, item.buy_price);
         
+        // 코인이 부족한 경우
+        if (updateResult.changes === 0){
+            db.exec('ROLLBACK');
+            transactionStrarted = false;
+            return res.status(400).json({message: '코인이 부족합니다.'});
+        }
+        // 구매한 아이템을 보관함에 등록
+        const result = db.prepare(`INSERT INTO inventory_items (user_id, item_id)
+                                    VALUES (?, ?)`).run(req.user.id, item.id);
         // 변경된 코인 조회
         const user = db.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.id);
 
         // 코인 차감과 아이템 지급 확정
         db.exec('COMMIT');
+        transactionStrarted = false;
         res.status(201).json({
             message:'상품 구매가 완료되었습니다.',
             inventory_id: Number(result.lastInsertRowid),
@@ -188,16 +205,19 @@ app.post('/api/shop/buy', requireAuth, (req, res) => {
             coins: user.coins
         });
     }catch(error){
-        // 요류가 발생하면 트랜잭션 되돌리기
-        try{
-            if(db.isTransaction){
+        // 오류가 발생하면 트랜잭션 되돌리기
+        if(db.isTransaction){
+            try{
                 db.exec('ROLLBACK');
+            }catch(rollbackError){
+                console.error('구매 롤백 오류:', rollbackError);
             }
-        }catch(rollbackError){
-            console.error('구매 롤백 오류:', rollbackError);
         }
+        // 오류 응답 반환
+        console.error('상품 구매 오류:', error);
+        return res.status(500).json({message: '상품 구매 중 오류가 발생했습니다.'});
     }
-})
+});
 
 // app.listen() = 서버 실행
 app.listen(port, ()=>{console.log('서버가 실행되었습니다.');});

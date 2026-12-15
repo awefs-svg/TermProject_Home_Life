@@ -39,6 +39,7 @@
         <header> 
             <h1>어서와, 우리집!</h1>
             <p>보유 코인 : <span id="user-coins">0</span> G</p>
+        </header>
         <main>
             <!--집 내부 화면-->
             <section id ="inside">
@@ -74,10 +75,32 @@
         <nav>
             <button onclick="showInside()">집 내부</button>
             <button onclick="showOutside()">마당</button>
-            <button>상점</button>
+            <button id="shopBtn">상점</button>
             <button>인벤토리</button>
         </nav>
     </div>
-    <script src = "app.js"></script>
+    <!-- 상점 모달 -->
+    <dialog id="shopModal" class="game-modal">
+        <div class="modal-header">
+            <h2>상점</h2>
+            <button id="closeShopBtn">닫기</button>
+        </div>
+        <!-- 상품 카테고리 -->
+        <div id="shopCategories">
+            <button data-category="all">전체</button>
+            <button data-category="furniture">가구</button>
+            <button data-category="decoration">장식품</button>
+            <button data-category="wall">벽 꾸미기</button>
+            <button data-category="floor">바닥</button>
+            <button data-category="seed">씨앗</button>
+            <button data-category="plot">밭</button>
+            <button data-category="garden">정원</button>
+        </div>
+        <!-- 구매 결과 메시지 -->
+        <p id="shopMessage"></p>
+        <!-- 상품 목록 -->
+        <div id="shopItems"></div>
+    </dialog>
+    <script src="app.js"></script>
 </body>
 </html>
