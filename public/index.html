@@ -34,12 +34,71 @@
             회원가입
         </button>
     </section>
-    <!-- 로그인 후 표시할 게임 화면 -->
+    <!-- 최초 프로필 설정 화면 -->
+    <section id="profile-setup-screen" hidden>
+        <div class="profile-setup-card">
+            <h1>어서와, 우리집!</h1>
+            <p class="profile-subtitle">
+                새로운 일상을 함께할 캐릭터를 선택해 주세요.
+            </p>
+            <form id="profileSetupForm">
+                <label for="setupNickname">나의 닉네임</label>
+                <input
+                    type="text"
+                    id="setupNickname"
+                    placeholder="닉네임을 입력해 주세요."
+                    minlength="2"
+                    maxlength="10"
+                    required>
+                <p class="profile-hint">2~10자 이내</p>
+                <h3>나의 캐릭터</h3>
+                <!-- 캐릭터 목록은 profile.js에서 생성 -->
+                <div id="setupCharacters"
+                    class="character-list"></div>
+                <p id="setupGender" class="character-gender">
+                    캐릭터를 선택해 주세요.
+                </p>
+                <p id="setupProfileMessage"
+                class="profile-message"></p>
+
+                <!-- 최초 프로필 설정 안내 -->
+                <div class="profile-cost-notice">
+                    <strong>신중하게 선택해 주세요!</strong>
+                    <p>최초 닉네임과 캐릭터 설정은 무료입니다.</p>
+                    <p>
+                        게임 시작 후에는 닉네임과 캐릭터 변경 시
+                        각각 5,000 G가 필요합니다.
+                    </p>
+                </div>
+                <button type="submit"
+                        id="startGameBtn"
+                        class="profile-save-btn"
+                        disabled>
+                    게임 시작하기
+                </button>
+                <button type="button" id="setupLogoutBtn">
+                    로그인 화면으로 돌아가기
+                </button>
+            </form>
+        </div>
+    </section>
     <div id="game-screen" hidden>
         <header> 
             <h1>어서와, 우리집!</h1>
             <p>보유 코인 : <span id="user-coins">0</span> G</p>
-            <button id="logoutBtn">로그아웃</button>
+            
+            <!-- 우측 상단 프로필 및 로그아웃 -->
+            <div class="account-controls">
+                <button id="profileBtn"
+                        type="button"
+                        class="profile-avatar-btn"
+                        aria-label="나의 프로필 열기">
+                    <img id="headerProfileImage"
+                        alt="나의 캐릭터">
+                </button>
+                <span id="headerNickname"></span>
+                <button id="logoutBtn">로그아웃</button>
+            </div>
         </header>
         <main>
             <!--집 내부 화면-->
@@ -168,9 +227,112 @@
             밭 관리하기
         </button>
     </dialog>
+
+    <!-- 추가: 나의 프로필 조회 모달 -->
+    <dialog id="profileModal" class="game-modal profile-modal">
+        <div class="modal-header">
+            <h2>나의 프로필</h2>
+            <button id="closeProfileBtn">닫기</button>
+        </div>
+        <div class="profile-summary">
+            <img id="profileAvatar" alt="나의 캐릭터">
+            <h2 id="profileNickname"></h2>
+            <p>우리집에서 보내는 소소한 일상</p>
+        </div>
+        <div class="profile-info">
+            <div>
+                <span>아이디</span>
+                <strong id="profileUsername"></strong>
+            </div>
+            <div>
+                <span>닉네임</span>
+                <strong id="profileNicknameInfo"></strong>
+            </div>
+            <div>
+                <span>캐릭터</span>
+                <strong id="profileCharacter"></strong>
+            </div>
+            <div>
+                <span>캐릭터 성별</span>
+                <strong id="profileGender"></strong>
+            </div>
+            <div>
+                <span>보유 코인</span>
+                <strong id="profileCoins"></strong>
+            </div>
+        </div>
+        <p id="profileViewMessage" class="profile-message"></p>
+        <button id="editProfileBtn" class="profile-save-btn">
+            프로필 수정하기
+        </button>
+    </dialog>
+
+    <!-- 추가: 프로필 수정 모달 -->
+    <dialog id="editProfileModal" class="game-modal edit-profile-modal">
+        <div class="modal-header">
+            <h2>프로필 수정</h2>
+            <button id="closeEditProfileBtn">닫기</button>
+        </div>
+        <form id="editProfileForm">
+            <label for="editNickname">나의 닉네임</label>
+            <input
+                type="text"
+                id="editNickname"
+                minlength="2"
+                maxlength="10"
+                required
+            >
+            <p class="profile-hint">2~10자 이내</p>
+            <h3>나의 캐릭터</h3>
+            <div id="editCharacters"
+                class="character-list"></div>
+            <p id="editGender" class="character-gender"></p>
+
+            <!-- 프로필 변경 비용 안내 -->
+            <div class="profile-cost-box">
+                <p class="profile-cost-description">
+                    닉네임과 캐릭터 변경 비용은 각각 5,000 G입니다.
+                </p>
+                <div class="profile-cost-row">
+                    <span>현재 보유 코인</span>
+                    <strong id="editCurrentCoins">0 G</strong>
+                </div>
+                <div class="profile-cost-row">
+                    <span>닉네임 변경 비용</span>
+                    <strong id="nicknameChangeCost">0 G</strong>
+                </div>
+                <div class="profile-cost-row">
+                    <span>캐릭터 변경 비용</span>
+                    <strong id="characterChangeCost">0 G</strong>
+                </div>
+                <div class="profile-cost-row profile-cost-total">
+                    <span>총 변경 비용</span>
+                    <strong id="totalProfileCost">0 G</strong>
+                </div>
+                <div class="profile-cost-row">
+                    <span>변경 후 보유 코인</span>
+                    <strong id="remainingProfileCoins">0 G</strong>
+                </div>
+                <p id="profileCostWarning" hidden>
+                    보유 코인이 부족합니다.
+                </p>
+            </div>
+            <p id="editProfileMessage"
+            class="profile-message"></p>
+            <button type="submit"
+                    id="saveProfileBtn"
+                    class="profile-save-btn">
+                변경사항 저장
+            </button>
+        </form>
+    </dialog>
+
     <script src="app.js"></script>
 
     <!-- 농사 기능 -->
     <script src="farm.js"></script>
+
+    <!-- 프로필 기능 -->
+     <script src="profile.js"></script>
 </body>
 </html>

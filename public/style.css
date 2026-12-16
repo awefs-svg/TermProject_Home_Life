@@ -1,3 +1,6 @@
+/* 추가: 게임 전용 한글 폰트 */
+@import url('https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap');
+
 /* 전체 페이지 */
 body {
     background-color : #fff9fb;
@@ -781,4 +784,600 @@ header{
 .shop-card .crop-sell-one {
     background-color: #dce6d4;
     color: #53684a;
+}
+
+
+/* 추가: 프로필 및 캐릭터 선택 디자인 */
+
+/* hidden 속성이 적용된 화면 숨기기 */
+[hidden] {
+    display: none !important;
+}
+
+/* 최초 프로필 설정 화면 */
+#profile-setup-screen {
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #f5eee6;
+    color: #755c4d;
+}
+
+.profile-setup-card {
+    width: 100%;
+    max-width: 900px;
+    box-sizing: border-box;
+    padding: 24px 32px;
+    background: #fffaf3;
+    border: 1px solid #e1d2c3;
+    border-radius: 26px;
+    box-shadow: 0 8px 30px rgba(110, 83, 65, 0.08);
+}
+
+.profile-setup-card h1 {
+    margin: 0 0 8px;
+    text-align: center;
+    color: #795b49;
+    font-size: 34px;
+}
+
+.profile-subtitle {
+    margin: 0 0 20px;
+    padding-bottom: 16px;
+    text-align: center;
+    color: #9a8778;
+    border-bottom: 1px solid #e6d9cc;
+}
+
+#profileSetupForm,
+#editProfileForm {
+    display: block;
+    text-align: left;
+}
+
+#profileSetupForm label,
+#editProfileForm label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 17px;
+    font-weight: bold;
+    color: #755c4d;
+}
+
+#setupNickname,
+#editNickname {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid #d7c8ba;
+    border-radius: 12px;
+    background: #fffdf9;
+    color: #755c4d;
+    font-size: 16px;
+}
+
+#setupNickname:focus,
+#editNickname:focus {
+    outline: 2px solid #a6b294;
+    border-color: #a6b294;
+}
+
+.profile-hint {
+    margin: 7px 0 14px;
+    font-size: 13px;
+    color: #a18e80;
+}
+
+#profileSetupForm h3,
+#editProfileForm h3 {
+    margin: 12px 0;
+    color: #755c4d;
+}
+
+/* 캐릭터 선택 목록 */
+.character-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.character-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 12px 8px;
+    border: 2px solid #e3d7cb;
+    border-radius: 20px;
+    background: #f7eee5;
+    color: #755c4d;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.character-option:hover {
+    background: #f0e7db;
+}
+
+.character-option.selected {
+    background: #edf0e2;
+    border-color: #99ab86;
+}
+
+.character-option img {
+    display: block;
+    width: 100%;
+    height: clamp(130px, 30vh, 260px);
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.character-label {
+    display: block;
+    margin-top: 10px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.character-check {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #c9bdb0;
+    border-radius: 50%;
+    box-sizing: border-box;
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+}
+
+.character-option.selected .character-check {
+    background: #99ab86;
+    border-color: #99ab86;
+    color: white;
+}
+
+.character-gender {
+    margin: 16px 0 8px;
+    text-align: center;
+    color: #8a796a;
+    font-size: 14px;
+}
+
+/* 프로필 저장 버튼 */
+.profile-save-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 12px 0 0;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    background: #d8e2c9;
+    color: #596b4b;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.profile-save-btn:hover {
+    background: #c9d8b8;
+}
+
+.profile-save-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.profile-message {
+    min-height: 18px;
+    margin: 8px 0;
+    color: #98735f;
+    text-align: center;
+    font-size: 13px;
+}
+
+#setupLogoutBtn {
+    display: block;
+    margin: 10px auto 0;
+    background: transparent;
+    border: none;
+    color: #9c8878;
+    font-size: 13px;
+}
+
+/* 게임 화면 우측 상단 프로필 */
+
+#game-screen header {
+    position: relative;
+    min-height: 120px;
+    box-sizing: border-box;
+    padding-left: 115px;
+    padding-right: 115px;
+}
+
+.account-controls {
+    position: absolute;
+    top: 8px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 92px;
+}
+
+#profileBtn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    margin: 0;
+    border: 2px solid #bca18b;
+    border-radius: 50%;
+    background: #fff6eb;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+#profileBtn:hover {
+    border-color: #8fa27e;
+}
+
+#headerProfileImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#headerNickname {
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #806654;
+}
+
+/* 기존 로그아웃 버튼의 위치 재설정 */
+#game-screen header #logoutBtn {
+    position: static;
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 11px;
+}
+
+/* 프로필 조회 및 수정 모달 */
+
+#profileModal {
+    width: min(400px, 90vw);
+    max-height: 90dvh;
+    box-sizing: border-box;
+    background: #fffaf3;
+    color: #755c4d;
+}
+
+.profile-summary {
+    text-align: center;
+    padding: 10px 0 16px;
+}
+
+#profileAvatar {
+    display: block;
+    width: 115px;
+    height: 115px;
+    margin: 0 auto;
+    border: 2px solid #c6b09c;
+    border-radius: 50%;
+    background: #f6e9dd;
+    object-fit: cover;
+}
+
+.profile-summary h2 {
+    margin: 12px 0 5px;
+    color: #795b49;
+    overflow-wrap: anywhere;
+}
+
+.profile-summary p {
+    margin: 0;
+    font-size: 12px;
+    color: #a18c7c;
+}
+
+.profile-info {
+    padding: 12px 16px;
+    background: #f7eee5;
+    border-radius: 14px;
+}
+
+.profile-info > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e7dbcf;
+}
+
+.profile-info > div:last-child {
+    border-bottom: none;
+}
+
+.profile-info span {
+    color: #9a8270;
+    font-size: 13px;
+}
+
+.profile-info strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #755c4d;
+    font-size: 14px;
+}
+
+#profileCoins {
+    color: #a18446;
+}
+
+#editProfileModal {
+    width: min(780px, 94vw);
+    max-height: 90dvh;
+    box-sizing: border-box;
+    background: #fffaf3;
+    color: #755c4d;
+}
+
+#editProfileModal .character-option img {
+    height: clamp(110px, 25vh, 210px);
+}
+
+/* 작은 화면 대응 */
+@media (max-width: 600px) {
+    #profile-setup-screen {
+        padding: 12px;
+    }
+
+    .profile-setup-card {
+        padding: 18px;
+    }
+
+    .profile-setup-card h1 {
+        font-size: 25px;
+    }
+
+    .character-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .character-option img {
+        height: 145px;
+    }
+
+    #game-screen header {
+        padding-left: 10px;
+        padding-right: 105px;
+    }
+}
+
+/* Home Life 공통 글씨체 */
+
+body {
+    font-family: 'Gowun Dodum', sans-serif;
+    color: #705344;
+}
+
+button,
+input,
+select {
+    font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+button,
+.character-label {
+    font-family: 'Jua', sans-serif;
+    font-weight: normal;
+}
+
+/* 최초 프로필 설정 화면 */
+#profile-setup-screen {
+    background: #f5eee6;
+    padding: 16px;
+}
+
+.profile-setup-card {
+    max-width: 1050px;
+    padding: 24px 36px;
+    background: #faf5ed;
+    border: 2px solid #e1d5c9;
+    border-radius: 36px;
+}
+
+/* 게임 제목 */
+.profile-setup-card h1 {
+    font-family: 'Jua', sans-serif;
+    font-size: clamp(32px, 4vw, 52px);
+    color: #705344;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+}
+
+.profile-subtitle {
+    font-size: 18px;
+    color: #918174;
+}
+
+/* 닉네임 입력 */
+#profileSetupForm label,
+#editProfileForm label,
+#profileSetupForm h3,
+#editProfileForm h3 {
+    font-family: 'Jua', sans-serif;
+    font-size: 22px;
+    font-weight: normal;
+}
+
+#setupNickname,
+#editNickname {
+    background: #faf5ed;
+    border: 2px solid #d8cbbf;
+    border-radius: 16px;
+    font-size: 18px;
+}
+
+/* 캐릭터 선택 카드 */
+.character-option {
+    background: #faf5ed;
+    border: 2px solid #e1d5c9;
+    border-radius: 26px;
+    padding: 7px;
+}
+
+.character-option img {
+    background: #f2e6db;
+    border-radius: 20px;
+    height: clamp(130px, 31vh, 280px);
+    box-sizing: border-box;
+    padding: 8px;
+}
+
+.character-option.selected {
+    border: 3px solid #92a17d;
+    background: #f1f2e6;
+    padding: 6px;
+}
+
+.character-label {
+    font-size: 22px;
+    margin: 8px 0;
+}
+
+.character-check {
+    width: 24px;
+    height: 24px;
+    line-height: 20px;
+    bottom: 12px;
+}
+
+.character-option.selected .character-check {
+    background: #92a17d;
+    border-color: #92a17d;
+}
+
+/* 선택한 캐릭터 성별 */
+.character-gender {
+    font-size: 17px;
+    color: #918174;
+}
+
+/* 게임 시작 버튼 */
+.profile-save-btn {
+    background: #d0dbb8;
+    color: #705344;
+    font-family: 'Jua', sans-serif;
+    font-size: 23px;
+    border-radius: 18px;
+    padding: 12px;
+}
+
+#startGameBtn {
+    width: 80%;
+    margin: 10px auto;
+    font-size: 26px;
+}
+
+.profile-save-btn:hover {
+    background: #c3d0a9;
+}
+
+/* 추가: 프로필 변경 비용 안내 */
+
+.profile-cost-notice {
+    background: #f1e6d9;
+    border: 1px solid #dfcdbb;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin: 12px 0;
+    text-align: center;
+    color: #8b6b50;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.profile-cost-notice strong {
+    font-family: 'Jua', sans-serif;
+    font-size: 18px;
+    font-weight: normal;
+}
+
+.profile-cost-notice p {
+    margin: 3px 0;
+}
+
+/* 프로필 수정 비용 영역 */
+.profile-cost-box {
+    background: #f2e9de;
+    border: 1px solid #e1d3c4;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin: 14px 0;
+}
+
+.profile-cost-description {
+    font-size: 13px;
+    color: #927a67;
+    text-align: center;
+    margin: 0 0 12px;
+}
+
+.profile-cost-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+    color: #705344;
+    font-size: 14px;
+}
+
+.profile-cost-row strong {
+    color: #a58142;
+}
+
+.profile-cost-total {
+    border-top: 1px solid #d8c5b2;
+    margin-top: 6px;
+    padding-top: 12px;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+#profileCostWarning {
+    color: #b66c68;
+    text-align: center;
+    font-size: 14px;
+    margin: 10px 0 0;
+}
+
+#saveProfileBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }

@@ -70,15 +70,26 @@ app.post('/api/signup', (req, res) => {
 
     try{
         // 신규 회원에게 200G 지급
-        const result = db.prepare
-        ('INSERT INTO users (username, password_hash, coins) VALUES (?, ?, 200)')
-        .run(username, storedPassword);
-        return res.status(201).json({ message: '회원가입이 완료되었습니다.',
-            user:{
-                id: Number(result.lastInsertRowid),
-                username,
-                coins: 200
-            }
+        const result = db.prepare(`
+            INSERT INTO users (username, password_hash, coins)
+            VALUES (?, ?, 200)
+        `).run(username, storedPassword);
+
+        // 추가: 신규 회원 정보 조회
+        const user = db.prepare(`
+            SELECT id, username, nickname, character_type, coins
+            FROM users
+            WHERE id = ?
+        `).get(Number(result.lastInsertRowid));
+
+        // 회원가입 성공 시 JWT 발급
+        const accessToken = createAccessToken(user, secret);
+
+        // 회원가입 완료 후 자동 로그인에 필요한 정보 반환
+        return res.status(201).json({
+            message: '회원가입이 완료되었습니다.',
+            accessToken,
+            user
         });
     } catch (error) {
         console.error('회원가입 오류:', error);
@@ -135,8 +146,132 @@ app.post('/api/login', (req, res) => {
     }
 });
 
+// 선택 가능한 캐릭터 종류 및 성별
+const characterTypes = {
+    male_1: '남성',
+    male_2: '남성',
+    female_1: '여성',
+    female_2: '여성'
+};
+
+const PROFILE_CHANGE_COST = 5000;
+
+// 프로필 설정 및 수정 API
+app.put('/api/me/profile', requireAuth, (req, res) => {
+    const { nickname, character_type } = req.body ?? {};
+
+    // 닉네임 검사
+    if (
+        typeof nickname !== 'string' ||
+        nickname.trim().length < 2 ||
+        nickname.trim().length > 10
+    ) {
+        return res.status(400).json({message: '닉네임은 2~10자로 입력해주세요.'});
+    }
+
+    // 캐릭터 종류 검사
+    if (
+        typeof character_type !== 'string' ||
+        !Object.hasOwn(characterTypes, character_type)
+    ) {
+        return res.status(400).json({message: '올바른 캐릭터를 선택해주세요.'});
+    }
+    try {
+        db.exec('BEGIN IMMEDIATE');
+        // 현재 사용자 정보 조회
+        const currentUser = db.prepare(`
+            SELECT id, username, nickname,
+                   character_type, coins
+            FROM users
+            WHERE id = ?
+        `).get(req.user.id);
+        if (!currentUser) {
+            db.exec('ROLLBACK');
+
+            return res.status(404).json({
+                message: '사용자 정보를 찾을 수 없습니다.'
+            });
+        }
+        // 최초 프로필 설정 여부 확인
+        const isFirstSetup = !(
+            typeof currentUser.nickname === 'string' &&
+            currentUser.nickname.trim().length >= 2 &&
+            currentUser.nickname.trim().length <= 10 &&
+            Object.hasOwn(
+                characterTypes,
+                currentUser.character_type
+            )
+        );
+
+        // 변경 비용 계산
+        let changeCost = 0;
+
+        if (!isFirstSetup) {
+            if (currentUser.nickname !== nickname.trim()) {
+                changeCost += PROFILE_CHANGE_COST;
+            }
+            if (currentUser.character_type !== character_type) {
+                changeCost += PROFILE_CHANGE_COST;
+            }
+        }
+
+        // 코인 부족 검사
+        if (currentUser.coins < changeCost) {
+            db.exec('ROLLBACK');
+
+            return res.status(400).json({
+                message: '프로필 변경에 필요한 코인이 부족합니다.'
+            });
+        }        
+        // 로그인한 사용자의 프로필만 수정
+        db.prepare(`
+            UPDATE users
+            SET nickname = ?, character_type = ?, coins = coins - ?
+            WHERE id = ?
+        `).run(
+            nickname.trim(),
+            character_type,
+            changeCost,
+            req.user.id
+        );
+
+        // 변경된 사용자 정보 조회
+        const user = db.prepare(`
+            SELECT id, username, nickname,
+                   character_type, coins
+            FROM users
+            WHERE id = ?
+        `).get(req.user.id);
+
+        db.exec('COMMIT');
+        return res.json({
+            message: '프로필이 저장되었습니다.',
+            change_cost: changeCost,
+            user: {
+                ...user,
+                gender: characterTypes[user.character_type]
+            }
+        });
+    } catch (error) {
+        if (db.isTransaction){
+            db.exec('ROLLBACK');
+        }
+        console.error('프로필 저장 오류:', error);
+        return res.status(500).json({message: '프로필 저장 중 오류가 발생했습니다.'});
+    }
+});
+
 // 로그인한 사용자 정보 조회
-app.get('/api/me', requireAuth, (req, res) => {res.json(req.user);});
+app.get('/api/me', requireAuth, (req, res) => {
+    const user = req.user;
+    // 캐릭터에 따른 성별 반환
+    res.json({
+        ...user,
+        gender: Object.hasOwn(characterTypes, user.character_type)
+            ? characterTypes[user.character_type]
+            : null
+    });
+});
 
 // 보관함 조회
 app.get('/api/inventory', requireAuth, (req, res) => {
