@@ -1,0 +1,76 @@
+
+/* 로그인 및 회원가입 화면 */
+#auth-screen{
+    width: 90%;
+    max-width: 400px;
+    margin: 100px auto;
+    padding: 40px 35px;
+    background-color: #ffffff;
+    border: 1px solid #f0d9e3;
+    border-radius: 20px;
+    box-sizing: border-box;
+    text-align: center;
+    box-shadow: 0 9px 24px rgba(140, 105, 125, 0.08);
+}
+/* 로그인 화면 제목 */
+#auth-screen h1{
+    color: #695762;
+    margin-bottom: 12px;
+}
+/* 로그인 화면 설명 */
+#auth-screen p{
+    color: #98828e;
+}
+/* 아이디, 비밀번호 입력 영역 */
+#auth-form{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 28px;
+}
+/* 입력창 */
+#auth-form input{
+    width: 100%;
+    padding: 13px;
+    background-color: #fff9fb;
+    border: 1px solid #f0d9e3;
+    border-radius: 9px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+/* 입력창 선택 시 */
+#auth-form input:focus{
+    outline:none;
+    border-color: #dca5bd;
+}
+
+/* 로그인 및 회원가입 버튼 */
+#auth-submit {
+    width: 100%;
+    margin: 5px 0 0;
+    padding: 13px;
+    background-color: #e8b8cd;
+    color: #553c49;
+    border: none;
+    border-radius: 9px;
+    font-weight: bold;
+}
+#auth-submit:hover{
+    background-color: #dda5be;
+}
+/* 로그인 <-> 회원가입 전환 버튼 */
+#auth-toggle{
+    background: transparent;
+    color: #759b80;
+    border: none;
+    font-weight: bold;
+}
+#auth-toggle:hover{
+    text-decoration: underline;
+}
+/* 오류 및 안내 메시지 */
+#auth-message{
+    min-height: 20px;
+    font-size: 13px;
+    color: #b45454 !important;
+}

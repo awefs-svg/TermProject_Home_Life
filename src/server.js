@@ -613,9 +613,7 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
     const inventoryId = Number(req.params.id);
 
     if (!Number.isSafeInteger(inventoryId) || inventoryId <= 0){
-        return res.status(400).json({
-            message: '잘못된 아이템 정보입니다.'
-        });
+        return res.status(400).json({message: '잘못된 아이템 정보입니다.'});
     }
 
     try{
@@ -627,16 +625,12 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
         `).get(inventoryId, req.user.id);
         if (!item) {
             db.exec('ROLLBACK');
-            return res.status(404).json({
-                message: '회수할 수 없는 아이템입니다.'
-            });
+            return res.status(404).json({message: '회수할 수 없는 아이템입니다.'});
         }
         // 재배 중인 밭 회수 제한
         if (hasGrowingCrop(inventoryId)) {
             db.exec('ROLLBACK');
-            return res.status(409).json({
-                message: '작물을 수확한 후 밭을 회수할 수 있습니다.'
-            });
+            return res.status(409).json({message: '작물을 수확한 후 밭을 회수할 수 있습니다.'});
         }
         // 자신의 아이템 배치 정보만 삭제
         const result = db.prepare(`
@@ -648,14 +642,11 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
         `).run(inventoryId, req.user.id);
 
         if (result.changes === 0){
-            return res.status(404).json({
-                message: '회수할 수 없는 아이템입니다.'
-            });
+            db.exec('ROLLBACK');
+            return res.status(404).json({message: '회수할 수 없는 아이템입니다.'});
         }
-
-        return res.json({
-            message: '보관함으로 회수했습니다.'
-        });
+        db.exec('COMMIT');
+        return res.json({message: '보관함으로 회수했습니다.'});
 
     }catch(error){
         if (db.isTransaction){
@@ -663,9 +654,7 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
         }
         console.error('가구 회수 오류:', error);
 
-        return res.status(500).json({
-            message: '가구 회수 중 오류가 발생했습니다.'
-        });
+        return res.status(500).json({message: '가구 회수 중 오류가 발생했습니다.'});
     }
 });
 
@@ -697,7 +686,7 @@ app.post('/api/inventory/sell', requireAuth, (req, res) => {
         // 재배 중인 밭 판매 제한
         if (hasGrowingCrop(inventory_id)){
             db.exec('ROLLBACK');
-            return res.status(409).json({meeage:'작물을 수확한 후 밭을 판매할 수 있습니다.'});
+            return res.status(409).json({message: '작물을 수확한 후 밭을 판매할 수 있습니다.'});
         }
         // 구매 가격의 50% 지급
         const sellPrice = Math.floor(item.buy_price / 2);

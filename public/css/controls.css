@@ -1,0 +1,139 @@
+/* 공통 배치 조작 영역 */
+#placement-controls {
+    text-align: center;
+    padding: 4px;
+}
+
+/* 배치 조작 버튼이 표시된 경우 */
+#placement-controls:has(button:not([hidden])) {
+    background-color: #fff8f0;
+}
+
+/* 배치 조작 버튼이 모두 숨겨진 경우 */
+#placement-controls:not(:has(button:not([hidden]))) {
+    display: none;
+}
+
+/* 공통 배치 조작 버튼 */
+#placement-controls button {
+    padding: 5px 14px;
+    margin: 2px;
+    border: 1px solid #d9b8a4;
+    border-radius: 8px;
+    background-color: #fffaf4;
+    color: #75584a;
+    cursor: pointer;
+}
+
+/* 설치 취소 버튼 */
+#cancelPlacementBtn {
+    background-color: #f1d2ce;
+    color: #9c514b;
+    border-color: #c99a95;
+}
+
+#cancelPlacementBtn:hover {
+    background-color: #e6b8b2;
+}
+
+/* 가구 배치 상태 안내 */
+#placement-message {
+    color: #806b77;
+    font-size: 13px;
+    margin: 4px 0;
+    min-height: 18px;
+}
+
+/* 가구 관리 모달 */
+#furnitureModal {
+    width: 400px;
+}
+
+#furnitureImage {
+    margin-top: 15px;
+    height: 120px;
+}
+
+/* 가구 관리 버튼 영역 */
+.furniture-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.furniture-actions button {
+    margin: 0;
+    padding: 12px;
+    border-radius: 9px;
+    font-weight: bold;
+}
+
+/* 가구 이동 버튼 */
+#moveFurnitureBtn {
+    background-color: #dce6d4;
+    color: #52664a;
+}
+
+/* 가구 회수 버튼 */
+#storeFurnitureBtn {
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+/* 공통 확인 모달 */
+#confirmModal {
+    width: 340px;
+    max-width: 85vw;
+    padding: 28px;
+    text-align: center;
+    background-color: #fffaf4;
+    border: 1px solid #d9b8a4;
+    border-radius: 18px;
+}
+
+/* 확인 모달 제목 */
+#confirmTitle {
+    color: #75584a;
+    margin-top: 0;
+}
+
+/* 확인 모달 안내 메시지 */
+#confirmMessage {
+    color: #806b5c;
+    line-height: 1.7;
+    white-space: pre-line;
+    margin: 20px 0;
+}
+
+/* 확인 및 취소 버튼 영역 */
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.confirm-actions button {
+    flex: 1;
+    margin: 0;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+/* 취소 버튼 */
+#confirmCancelBtn {
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+/* 확인 버튼 */
+#confirmOkBtn {
+    background-color: #dce6d4;
+    color: #52664a;
+}
+
+/* 판매 및 로그아웃 확인 버튼 */
+#confirmOkBtn.danger {
+    background-color: #f1d2ce;
+    color: #9c514b;
+}

@@ -1,0 +1,207 @@
+/* 상점 및 보관함 공통 모달 */
+.game-modal {
+    width: 800px;
+    max-width: 90vw;
+    max-height: 80vh;
+    padding: 24px;
+    border: 1px solid #e4d5ca;
+    border-radius: 20px;
+    box-sizing: border-box;
+    background-color: #fffaf4;
+    color: #75584a;
+    overflow-y: auto;
+    box-shadow: 0 9px 24px rgba(117, 88, 74, 0.15);
+}
+
+/* 모달 배경 */
+.game-modal::backdrop {
+    background-color: rgba(117, 88, 74, 0.4);
+}
+
+/* 모달 제목 및 닫기 버튼 영역 */
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e4d5ca;
+    padding-bottom: 10px;
+}
+
+.modal-header h2 {
+    margin: 0;
+}
+
+.modal-header button {
+    background-color: #ffffff;
+    color: #75584a;
+    border: 1px solid #e4d5ca;
+    border-radius: 9px;
+}
+
+/* 상점 및 보관함 카테고리 영역 */
+#shopCategories,
+#inventoryCategories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 15px 0;
+}
+
+/* 공통 카테고리 버튼 */
+#shopCategories button,
+#inventoryCategories button {
+    background-color: #f0dfd7;
+    color: #75584a;
+}
+
+/* 상점 카테고리 버튼 */
+#shopCategories button {
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid #e4d5ca;
+    border-radius: 9px;
+}
+
+#shopCategories button:hover {
+    background-color: #e7c9c5;
+}
+
+#inventoryCategories button:hover {
+    background-color: #e8cfc5;
+}
+
+/* 선택된 카테고리 */
+#shopCategories button.active,
+#inventoryCategories button.active {
+    background-color: #d9b4ad;
+    color: #75584a;
+    font-weight: bold;
+}
+
+#inventoryCategories button.active {
+    border-color: #b98e85;
+}
+
+/* 상점 및 보관함 상품 목록 */
+#shopItems,
+#inventoryItems {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#shopItems {
+    gap: 12px;
+}
+
+#inventoryItems {
+    gap: 15px;
+}
+
+/* 개별 상품 카드 */
+.shop-card {
+    padding: 12px;
+    border: 1px solid #e4d5ca;
+    border-radius: 12px;
+    background-color: #ffffff;
+    text-align: center;
+}
+
+.shop-card:hover {
+    border-color: #d9b4ad;
+}
+
+/* 상품 이미지 영역 */
+.shop-item-image {
+    position: relative;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    background-color: #f7eee5;
+    border-radius: 9px;
+}
+
+/* 실제 상품 이미지 */
+.shop-item-image img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* 보관함 아이템 수량 */
+.inventory-quantity {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    background-color: #fffaf4;
+    color: #75584a;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* 상품 이름 */
+.shop-card h4 {
+    margin: 12px 0 6px;
+}
+
+/* 상품 가격 및 상태 */
+.shop-card p {
+    color: #96712e;
+    font-weight: bold;
+    margin: 8px 0;
+}
+
+/* 상품 구매 및 설치 버튼 */
+.shop-card button {
+    width: 100%;
+    margin: 0;
+    padding: 9px;
+    border: none;
+    border-radius: 9px;
+    background-color: #dce6d4;
+    color: #52664a;
+    font-weight: bold;
+}
+
+.shop-card button:hover:not(:disabled) {
+    background-color: #c5d8b9;
+}
+
+/* 판매 버튼 */
+.sell-btn,
+.shop-card button.sell-btn {
+    background-color: #f1d2ce;
+    color: #9c514b;
+    margin-top: 8px;
+}
+
+.sell-btn:hover,
+.shop-card button.sell-btn:hover:not(:disabled) {
+    background-color: #e6b8b2;
+}
+
+/* 사용할 수 없는 상품 버튼 */
+.shop-card button:disabled,
+.shop-card button.sell-btn:disabled {
+    background-color: #eeeeee;
+    color: #999999;
+    cursor: not-allowed;
+}
+
+/* 구매 결과 안내 메시지 */
+#shopMessage {
+    min-height: 20px;
+    color: #75584a;
+    font-size: 14px;
+}
+
+/* 작은 화면에서 상품을 2개씩 표시 */
+@media (max-width: 600px) {
+    #shopItems,
+    #inventoryItems {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
