@@ -193,6 +193,11 @@ async function harvestCrop(crop) {
         selectedCropId = null;
         // 수확 후 빈 밭으로 복원
         await loadPlacedFurniture();
+
+        // 수확 성공 시 캐릭터 안내 및 표정 변경
+        showGuideMessage(
+            'garden', '오! 작물을 수확했어. 보관함에서 판매할 수 있어!', 'happy'
+        );
     } catch (error) {
         alert(error.message);
     } finally {
@@ -517,6 +522,9 @@ async function sellHarvestedCrop(crop, quantity) {
                 `+${result.earned} G`;
         }
 
+        showGuideMessage(
+            'harvested', `작물을 판매해서 ${result.earned} G를 벌었어!`, 'happy'
+        )
     } catch (error) {
         // 시세 변경 또는 수량 오류 발생 시 최신 정보 조회
         await loadHarvestedCrops();

@@ -801,6 +801,11 @@ async function buyShopItem(itemId) {
         }
         // 기존 사용자 정보 조회 함수 재사용
         await loadUser();
+
+        // 구매 성공 시 캐릭터 안내 및 표정 변경
+        showGuideMessage(
+            'shop', '구매 완료! 보관함에서 새로운 아이템을 확인해 보자!', 'happy'
+        );
     } catch (error) {
         console.error(error);
         shopMessage.textContent = '구매 중 오류가 발생했습니다.';

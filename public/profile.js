@@ -318,6 +318,11 @@ function updateProfileHeader(user) {
         'profile'
     );
     nickname.textContent = user.nickname;
+    
+    // 캐릭터 안내창 정보 갱신
+    if (typeof refreshCharacterGuides === 'function') {
+        refreshCharacterGuides();
+    }    
 }
 
 // 프로필 조회
