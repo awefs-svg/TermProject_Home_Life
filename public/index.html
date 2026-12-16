@@ -49,25 +49,31 @@
                     <!-- 벽면 장식 배치 영역 -->
                     <div id="wall-grid"></div>
 
-                    <!-- 임시 가구 배치 버튼 -->
-                    <button id="rotateFurnitureBtn" onclick="rotateFurniture()" hidden>가구 회전</button>
-                    <button id="cancelPlacementBtn" onclick="cancelPlacement()" hidden>설치 취소</button>
-                    <!-- 가구 배치 상태 안내 -->
-                    <p id="placement-message" hidden>배치할 가구를 선택하세요.</p>
-
                     <!-- 바닥 기구 배치 영역 -->
                     <div id="house-grid"></div>
                 </div>
             </section>
             
+            <!-- 마당 화면 -->
             <section id ="outside">
                 <h2>My Garden</h2>
                 <div class="garden-area">
                     <!-- 마당 자유 배치 영역 -->
                     <div id="garden-grid"></div>
-
                 </div>
             </section>
+            
+            <!-- 실내 및 마당 공통 배치 조작 영역 -->
+             <div id="placement-controls">
+                <!-- 기존 버튼을 공통 영역으로 이동 -->
+                <button id="rotateFurnitureBtn"
+                        onclick="rotateFurniture()" hidden>회전</button>
+                <button id="cancelPlacementBtn"
+                        onclick="cancelPlacement()" hidden>취소</button>
+
+                <!-- 배치 상태 안내 메시지 이동 -->
+                <p id="placement-message" hidden></p>
+            </div>
         </main>
 
         <!-- 하단 메뉴 -->

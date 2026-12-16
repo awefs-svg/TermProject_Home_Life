@@ -318,7 +318,8 @@ function savePlacement(req, res){
     // 배치 영역별 격자 크기
     const gridSizes = {
         inside: {columns: 8, rows: 6},
-        wall: {columns:8 , rows: 2}
+        wall: {columns:8 , rows: 2},
+        garden: { columns: 8, rows: 6 }
     }
     console.log('배치 요청 데이터:', req.body)
     // 요청 데이터 검사
@@ -327,7 +328,7 @@ function savePlacement(req, res){
         !Number.isSafeInteger(grid_x) ||
         !Number.isSafeInteger(grid_y) ||
         grid_x < 0 || grid_y < 0 ||
-        !['inside', 'wall'].includes(area) ||
+        !['inside', 'wall', 'garden'].includes(area) ||
         ![0, 1].includes(rotated)) {
         return res.status(400).json({message: '올바른 배치 정보를 입력해주세요.'});
     }
@@ -351,8 +352,8 @@ function savePlacement(req, res){
         const allowedArea =
             item.category === 'furniture' ||
             item.category === 'decoration' ? 'inside'
-            : item.category === 'wall' ? 'wall' : null;
-
+            : item.category === 'wall' ? 'wall'
+            : ['yard', 'outdoor', 'plot'].includes(item.category) ? 'garden' : null;
         if (allowedArea !== area ||
             !item.width || !item.height) {
             db.exec('ROLLBACK');

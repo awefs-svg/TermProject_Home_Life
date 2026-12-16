@@ -94,6 +94,7 @@ showInside();
 
 const houseGrid = document.getElementById('house-grid');
 const wallGrid = document.getElementById('wall-grid');
+const gardenGrid = document.getElementById('garden-grid');
 
 const placementMessage = document.getElementById('placement-message');
 const cancelPlacementBtn = document.getElementById('cancelPlacementBtn');
@@ -112,6 +113,12 @@ const placementAreas = {
         columns: 8,
         rows: 2,
         occupiedCells: []
+    },
+    garden:{
+        element: gardenGrid,
+        columns: 8,
+        rows: 6,
+        occupiedCells: []
     }
 };
 
@@ -129,6 +136,9 @@ function getItemArea(item){
     }
     if (item.category === 'wall'){
         return 'wall';
+    }
+    if (['yard', 'outdoor', 'plot'].includes(item.category)){
+        return 'garden';
     }
     return null;
 }
@@ -261,21 +271,29 @@ function updatePreview(column, row){
         visual.style.transform = 'rotate(90deg)';
     }
     preview.appendChild(visual);
+
+    // 남은 설치 가능 수량
+    const remaining = movingFurniture !== null ? 1
+    : getStoredItems(selectedFurniture.item_id).length;
     
     // 배치 가능 여부에 따라 색상 변경
     if (canPlace(column, row, size.width, size.height)){
         preview.style.backgroundColor = 'rgba(100, 180, 100, 0.4)';
         preview.style.borderColor = '#6a9b60';
-        placementMessage.textContent = '배치 가능한 위치입니다.';
+        placementMessage.textContent = 
+            `${selectedFurniture.name} 배치 가능 ` +
+            `(남은 수량: ${remaining}개)`;
     }
     else {
         preview.style.backgroundColor = 'rgba(220, 80, 80, 0.4)';
         preview.style.borderColor = '#c65a5a';
-        placementMessage.textContent = '배치할 수 없는 위치입니다.';
+        placementMessage.textContent = 
+            `배치할 수 없는 위치입니다. ` +
+            `(남은 수량: ${remaining}개)`;
     }
 }
 
-// 추가: 벽지 및 바닥 적용
+// 벽지 및 바닥 적용
 async function applyDesign(item){
     if (isManaging || isPlacing){
         return;
@@ -316,19 +334,18 @@ async function applyDesign(item){
 // 배치할 가구 선택
 function selectFurniture(item) {
     // 배치 요청 진행 중에는 선택 불가
-    if (isPlacing) {
+    if (isPlacing || isManaging) {
         return;
     }
     // 이미 설치한 아이템 검사
     if (item.area !== null){
-        inventoryMessage.textContent = '이미 설치된 아이템입니다.';
         return;
     }
 
     // 상품의 배치 가능 영역 확인
     const area = getItemArea(item);
-    if (area === null){
-        inventoryMessage.textContent = '아직 설치할 수 없는 상품입니다.';
+    if (!area){
+        inventoryMessage.textContent = '설치할 수 없는 아이템입니다.';
         return;
     }
 
@@ -336,6 +353,7 @@ function selectFurniture(item) {
     selectedArea = area;
     selectedFurniture = {
         inventory_id: item.inventory_id,
+        item_id: item.item_id,
         name: item.name,
         emoji: itemIcons[item.subcategory] || '📦',
         image_path: item.image_path,
@@ -347,18 +365,28 @@ function selectFurniture(item) {
     hoverCell = null;
     preview.style.display = 'none';
     inventoryModal.close();
-    showInside();
+    
+    if (selectedArea === 'garden'){
+        showOutside();
+    }
+    else {
+        showInside();
+    }
 
     rotateFurnitureBtn.hidden = false;
     cancelPlacementBtn.hidden = false;
     placementMessage.hidden = false;
 
+    // 설치 가능한 수량 조회
+    const remaining = getStoredItems(item.item_id).length;
+
     // 설치 영역 안내
-    const areaName = selectedArea === 'wall' ? '벽면' : '실내';
+    const areaName = selectedArea === 'garden' ? '정원'
+        : selectedArea === 'wall' ? '벽면' : '실내';
 
-    placementMessage.textContent = item.name + '을(를) 설치할 ' 
-                                    + areaName + ' 위치를 선택하세요.';
-
+    placementMessage.textContent = 
+        `${item.name}의 ${areaName} 위치를 선택하세요. `
+        + `(남은 수량: ${remaining}개)`;
 }
 
 // 가구 설치 취소
@@ -539,6 +567,12 @@ for (const [area, grid] of Object.entries(placementAreas)){
         cancelPlacementBtn.disabled = true;
         let saved = false;
 
+        // 연속 배치 가능 여부
+        let continuePlacement = false;
+
+        // 현재 상품 및 이동 상태 저장
+        const itemId = selectedFurniture.item_id;
+        const isMoving = movingFurniture !== null;
         try{
             const response = await fetch('/api/inventory/place', {
                 method: movingFurniture !== null ? 'PUT' : 'POST',
@@ -560,7 +594,25 @@ for (const [area, grid] of Object.entries(placementAreas)){
                 throw new Error(data.message);
             }
             saved = true;
+            // 서버의 최신 보관함 및 배치 정보 조회
             await loadPlacedFurniture();
+            // 신규 설치인 경우 연속 배치 확인
+            if (!isMoving) {
+                const remainingItems = getStoredItems(itemId);
+                if (remainingItems.length > 0) {
+                    // 다음 보관 아이템으로 변경
+                    selectedFurniture.inventory_id =
+                        remainingItems[0].inventory_id;
+
+                    continuePlacement = true;
+
+                    hoverCell = null;
+                    preview.style.display = 'none';
+                    placementMessage.textContent =
+                        `${selectedFurniture.name} 설치 완료! ` +
+                        `(남은 수량: ${remainingItems.length}개)`;
+                }
+            }
         }catch(error){
             console.error('아이템 배치 오류:', error);
             if (!saved){
@@ -573,10 +625,35 @@ for (const [area, grid] of Object.entries(placementAreas)){
             isPlacing = false;
             rotateFurnitureBtn.disabled = false;
             cancelPlacementBtn.disabled = false;
-            if (saved){
+            // 남은 아이템이 없거나 이동 완료 시 종료
+            if (saved && !continuePlacement){
                 movingFurniture = null;
                 cancelPlacement();
             }
+        }
+    });
+}
+
+// 적용된 벽지 및 바닥 클릭 시 관리 모달 표시
+for (const area of ['inside', 'wall']) {
+    const grid = placementAreas[area];
+    grid.element.addEventListener('click', event => {
+        // 아이템 배치 및 관리 중에는 실행하지 않음
+        if (selectedFurniture !== null ||
+            isPlacing || isManaging) {
+            return;
+        }
+        // 설치된 가구나 장식품 클릭은 제외
+        if (event.target.closest('.placed-furniture')) {
+            return;
+        }
+        // 현재 영역에 적용된 디자인 조회
+        const design = inventoryProducts.find(item =>
+            item.area === area &&
+            isDesignItem(item)
+        );
+        if (design) {
+            openFurnitureManager(design);
         }
     });
 }
@@ -765,28 +842,51 @@ async function loadInventoryItems(){
     }
 }
 
+// 동일 상품 중 보관 중인 아이템 조회
+function getStoredItems(itemId) {
+    return inventoryProducts.filter(item =>
+        item.item_id === itemId && item.area === null);
+}
+
 // 보관함 아이템 출력
 function renderInventoryItems(){
     inventoryItems.innerHTML = '';
     inventoryMessage.textContent = '';
-    // 선택된 상태에 따라 아이템 분류
-    const filteredItems = inventoryProducts.filter(item => {
-        if (inventoryStatus === 'stored'){
-            return item.area === null;
-        }
-        if (inventoryStatus === 'placed'){
-            return item.area !== null;
-        }
-        return true;
-    });
 
-    // 표시할 아이템이 없는 경우
-    if (filteredItems.length === 0){
-        inventoryMessage.textContent = '해당 아이템이 없습니다.';
-        return;
+    // 동일 상품별로 아이템 묶기
+    const groupedItems = new Map();
+
+    // 선택된 상태에 따라 아이템 분류
+    for (const item of inventoryProducts) {
+        if (!groupedItems.has(item.item_id)) {
+            groupedItems.set(item.item_id, []);
+        }
+        groupedItems.get(item.item_id).push(item);
     }
 
-    for (const item of filteredItems){
+    for (const items of groupedItems.values()) {
+        // 보관 및 설치 수량 구분
+        const storedItems = items.filter(
+            item => item.area === null);
+
+        const placedItems = items.filter(
+            item => item.area !== null);
+        const storedCount = storedItems.length;
+        const placedCount = placedItems.length;
+
+        // 선택한 보관함 상태에 따라 표시
+        if (inventoryStatus === 'stored' &&
+            storedCount === 0) {
+            continue;
+        }
+        if (inventoryStatus === 'placed' &&
+            placedCount === 0) {
+            continue;
+        }
+
+        const item = items[0];
+        const design = isDesignItem(item);
+
         // 상품 카드 생성
         const card = document.createElement('div');
         card.className = 'shop-card';
@@ -795,71 +895,95 @@ function renderInventoryItems(){
         const image = document.createElement('div');
         image.className = 'shop-item-image';
 
-        if (item.image_path){
+        if (item.image_path) {
             const img = document.createElement('img');
             img.src = item.image_path;
             img.alt = item.name;
             image.appendChild(img);
-        }else{
-            image.textContent = itemIcons[item.subcategory] || '📦';
+        } else {
+            image.textContent =
+                itemIcons[item.subcategory] || '📦';
         }
+
+        // 상품 수량 표시
+        const quantity = document.createElement('span');
+        quantity.className = 'inventory-quantity';
+
+        quantity.textContent = '× ' + (
+            inventoryStatus === 'stored' ? storedCount :
+            inventoryStatus === 'placed' ? placedCount :
+            items.length
+        );
+
+        image.appendChild(quantity);
 
         // 상품 이름
         const name = document.createElement('h4');
         name.textContent = item.name;
-        // 설치 여부 확인
-        const isPlaced = item.area !== null;
-        // 설치 상태 표시
-        const status = document.createElement('p');
-        status.textContent = isPlaced ? '설치 완료' : '보관 중';
-        // 설치 및 적용 버튼
-        const installBtn = document.createElement('button');        
-        // 디자인 상품 구분
-        const design = isDesignItem(item);
 
-        installBtn.textContent = isPlaced ? '설치 완료' : '설치하기';
-        // 이미 설치된 아이템은 중복 설치 방지
-        installBtn.disabled = isPlaced;
-        // 다음 단계에서 실제 배치 기능 연결
+        // 보관 및 설치 수량 표시
+        const status = document.createElement('p');
+        status.textContent =
+            `보관 ${storedCount}개 / 설치 ${placedCount}개`;
+
+        // 설치 버튼
+        const installBtn = document.createElement('button');
+        installBtn.textContent = storedCount === 0
+            ? '설치 완료' : design ? '적용하기' : '설치하기';
+        installBtn.disabled =
+            storedCount === 0 ||
+            inventoryStatus === 'placed' ||
+            (!design && getItemArea(item) === null);
+
         installBtn.addEventListener('click', () => {
-            // 판매 및 배치 요청 진행 중 검사
-            if(isManaging || isPlacing){
+            if (isManaging || isPlacing) {
+                return;
+            }
+            // 현재 보관 중인 첫 번째 아이템
+            const target = getStoredItems(item.item_id)[0];
+
+            if (!target) {
                 return;
             }
             cancelPlacement();
 
-            // 디자인 상품은 즉시 적용
-            if(design){
-                applyDesign(item);
-            }else{
-                selectFurniture(item);
+            if (design) {
+                applyDesign(target);
+            } 
+            else {
+                selectFurniture(target);
             }
         });
+        card.append(image, name, status, installBtn);
 
         // 판매 버튼
         const sellBtn = document.createElement('button');
         sellBtn.className = 'sell-btn';
         const price = Math.floor(item.buy_price / 2);
-        sellBtn.textContent = `판매하기 (${price} G)`;
+        sellBtn.textContent = `1개 판매하기 (${price} G)`;
 
+        // 보관 중인 상품만 보관함에서 판매
+        sellBtn.disabled = storedCount === 0 ||
+            inventoryStatus === 'placed';
         sellBtn.addEventListener('click', () => {
+            if (isManaging || isPlacing) {
+                return;
+            }
+            const target = getStoredItems(item.item_id)[0];
+            if (!target) {
+                return;
+            }
             cancelPlacement();
-            sellInventoryItem(item);
+            sellInventoryItem(target);
         });
-        card.append(image, name, status, installBtn, sellBtn);
-        
-        // 추가: 적용된 디자인 회수 버튼
-        if (design && isPlaced){
-            const storeBtn = document.createElement('button');
-            storeBtn.textContent = '보관함으로 회수';
-            storeBtn.addEventListener('click', () => {
-                storeFurniture(item);
-            });
-            card.appendChild(storeBtn);
-        }
-
         card.appendChild(sellBtn);
         inventoryItems.appendChild(card);
+    }
+
+    // 표시할 상품이 없는 경우
+    if (inventoryItems.children.length === 0) {
+        inventoryMessage.textContent =
+            '해당 아이템이 없습니다.';
     }
 }
 
@@ -940,6 +1064,8 @@ function openFurnitureManager(item){
     const price = Math.floor(item.buy_price / 2);
     sellFurnitureBtn.textContent =
         `판매하기 (${price} G)`;
+    // 벽지 및 바닥은 위치 변경 불가능
+    moveFurnitureBtn.hidden = isDesignItem(item);
     furnitureModal.showModal();
 }
 
@@ -1033,8 +1159,12 @@ function startMovingFurniture(item){
     preview.style.display = 'none';
 
     furnitureModal.close();
-    showInside();
-
+    if (selectedArea === 'garden'){
+        showOutside();
+    }
+    else{
+        showInside();
+    }
     rotateFurnitureBtn.hidden = false;
     cancelPlacementBtn.hidden = false;
 

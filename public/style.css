@@ -195,6 +195,8 @@ button{
     linear-gradient(to bottom, #a3c28a 1px, transparent 1px);
 
     background-size: 12.5% 16.6667% ;
+    position: relative;
+    overflow: hidden;
 }
 
 /* 배치된 인테리어 아이템 */
@@ -230,8 +232,6 @@ button{
 .furniture-preview span{
     opacity: 0.6; /* 이모지 반투명하게 만들어줌 */
 }
-
-/* ==================== 상점 및 보관함 ==================== */
 
 /* 상점 및 보관함 공통 모달 */
 .game-modal{
@@ -476,7 +476,7 @@ header{
     border-radius: 8px;
 }
 
-/* 수정: 설치된 가구 클릭 가능 */
+/* 설치된 가구 클릭 가능 */
 .placed-furniture{
     pointer-events: auto;
     cursor: pointer;
@@ -584,4 +584,45 @@ header{
 #confirmOkBtn.danger{
     background-color: #f1d2ce;
     color: #9c514b;
+}
+
+/* 공통 배치 조작 영역 */
+#placement-controls {
+    text-align: center;
+    padding: 10px;
+}
+
+#placement-controls:has(button:not([hidden])) {
+    background-color: #fff8f0;
+}
+
+#placement-controls:not(:has(button:not([hidden]))) {
+    display: none;
+}
+
+#placement-controls button {
+    padding: 8px 18px;
+    margin: 4px;
+    border: 1px solid #d9b8a4;
+    border-radius: 8px;
+    background-color: #fffaf4;
+    color: #75584a;
+    cursor: pointer;
+}
+
+/* 보관함 아이템 수량 */
+.inventory-quantity {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    background-color: #fffaf4;
+    color: #75584a;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.shop-item-image {
+    position: relative;
 }
