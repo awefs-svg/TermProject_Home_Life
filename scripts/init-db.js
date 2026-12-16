@@ -1,4 +1,5 @@
 import { openDb } from '../src/db.js';
+import { existsSync } from 'node:fs';
 
 const db = openDb(); // 데이터베이스 연결
 
@@ -108,8 +109,12 @@ const products = [
 // 초기 상품 등록
 const insertItems = db.prepare(`
     INSERT INTO items
-    (id, name, category, subcategory, buy_price, width, height, sell_price, grow_minutes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    (
+        id, name, category, subcategory,
+        buy_price, width, height,
+        sell_price, grow_minutes, image_path
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
         name=excluded.name,
         category=excluded.category,
@@ -118,31 +123,51 @@ const insertItems = db.prepare(`
         width=excluded.width,
         height=excluded.height,
         sell_price=excluded.sell_price,
-        grow_minutes=excluded.grow_minutes`);
+        grow_minutes=excluded.grow_minutes,
+        image_path=excluded.image_path
+`);
 
 // 상품 목록을 하나씩 등록
 db.exec('BEGIN');
-try{
-    for(const product of products){
-        const[
-            id, name, category, subcategory, buy_price, width, height,
-            sell_price=null, grow_minutes=null] = product;
-        
+try {
+    for (const product of products) {
+        const [
+            id, name, category, subcategory,
+            buy_price, width, height,
+            sell_price = null,
+            grow_minutes = null] = product;
 
-        console.log('현재 등록 중인 상품:', id, name);
+        // 아이템 이미지 경로 자동 설정
+        const assetPath = `assets/items/${category}/${id}.png`;
 
+        // 실제 이미지 파일 존재 여부 확인
+        const imageFile = new URL(
+            `../public/${assetPath}`,
+            import.meta.url
+        );
+
+        // 추가: 이미지가 없으면 기존 이모지 사용
+        const image_path = existsSync(imageFile)
+            ? `/${assetPath}`
+            : null;
+
+        console.log(
+            '현재 등록 중인 상품:', id,
+            name, image_path
+        );
         insertItems.run(
-            id, name, category, subcategory, buy_price,
-            width, height, sell_price, grow_minutes
+            id, name, category, subcategory,
+            buy_price, width, height,
+            sell_price, grow_minutes,
+            image_path
         );
     }
     db.exec('COMMIT');
-}catch (error) {
+} catch (error) {
     db.exec('ROLLBACK');
     db.close();
     throw error;
 }
-
 // 등록된 상품 수와 상품 목록 조회
 const count = db.prepare('SELECT COUNT(*) AS total FROM items').get();
 
