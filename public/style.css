@@ -138,6 +138,7 @@ button{
 }
 /* 집 내부 벽면 격자 */
 #wall-grid{
+    position: relative;
     width: 100%;
     aspect-ratio: 8/2;
     background-color: #f4dfe9;
@@ -148,6 +149,7 @@ button{
     linear-gradient(to bottom, #d9b8a4 1px, transparent 1px);
 
     background-size: 12.5% 50% ;
+    overflow: hidden;
 }
 /* 집 내부 바닥 격자 */
 #house-grid{

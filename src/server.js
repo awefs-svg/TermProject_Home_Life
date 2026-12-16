@@ -233,19 +233,101 @@ app.post('/api/shop/buy', requireAuth, (req, res) => {
     }
 });
 
+// 벽지 및 바닥 적용 API
+app.post('/api/inventory/design', requireAuth, (req, res) => {
+    const { inventory_id } = req.body ?? {};
+    if (!Number.isSafeInteger(inventory_id) ||
+        inventory_id <= 0){
+        return res.status(400).json({
+            message: '올바른 아이템을 선택해주세요.'
+        });
+    }
+    try{
+        db.exec('BEGIN IMMEDIATE');
+        // 사용자 소유 아이템 조회
+        const item = db.prepare(`
+            SELECT inv.id, items.category,
+                   items.subcategory,
+                   items.width, items.height
+            FROM inventory_items AS inv
+            JOIN items ON inv.item_id = items.id
+            WHERE inv.id = ? AND inv.user_id = ?
+        `).get(inventory_id, req.user.id);
+
+        if (!item){
+            db.exec('ROLLBACK');
+            return res.status(404).json({
+                message: '보유한 아이템이 아닙니다.'
+            });
+        }
+
+        // 벽지 또는 바닥인지 확인
+        const isWallpaper =
+            item.category === 'wall' &&
+            item.subcategory === 'wallpaper';
+        const isFloor = item.category === 'floor';
+
+        if ((!isWallpaper && !isFloor) ||
+            item.width !== null ||
+            item.height !== null){
+            db.exec('ROLLBACK');
+            return res.status(400).json({
+                message: '디자인 변경 상품이 아닙니다.'
+            });
+        }
+        const area = isWallpaper ? 'wall' : 'inside';
+        // 기존에 적용한 동일 종류의 디자인 회수
+        db.prepare(`
+            DELETE FROM item_placements
+            WHERE inventory_item_id IN (
+                SELECT inv.id
+                FROM inventory_items AS inv
+                JOIN items ON inv.item_id = items.id
+                WHERE inv.user_id = ?
+                  AND items.category = ?
+                  AND items.width IS NULL
+                  AND items.height IS NULL
+            )
+        `).run(req.user.id, item.category);
+        // 새로운 디자인 적용
+        db.prepare(`
+            INSERT INTO item_placements
+                (inventory_item_id, area,
+                 grid_x, grid_y, rotated)
+            VALUES (?, ?, 0, 0, 0)
+        `).run(inventory_id, area);
+        db.exec('COMMIT');
+        return res.status(200).json({ message: '디자인이 변경되었습니다.' });
+    }catch(error){
+        if (db.isTransaction){
+            db.exec('ROLLBACK');
+        }
+        console.error('디자인 변경 오류:', error);
+        return res.status(500).json({
+            message: '디자인 변경 중 오류가 발생했습니다.'
+        });
+    }
+});
+
 // 구매한 아이템 배치 API
 function savePlacement(req, res){
     const { inventory_id, area, grid_x, grid_y, rotated } = req.body ?? {};
     // 설치와 이동 요청 구분
     const isMoving = req.method === "PUT";
 
+    // 배치 영역별 격자 크기
+    const gridSizes = {
+        inside: {columns: 8, rows: 6},
+        wall: {columns:8 , rows: 2}
+    }
+    console.log('배치 요청 데이터:', req.body)
     // 요청 데이터 검사
     if (!Number.isSafeInteger(inventory_id) ||
         inventory_id <= 0 ||
         !Number.isSafeInteger(grid_x) ||
         !Number.isSafeInteger(grid_y) ||
         grid_x < 0 || grid_y < 0 ||
-        area !== 'inside' ||
+        !['inside', 'wall'].includes(area) ||
         ![0, 1].includes(rotated)) {
         return res.status(400).json({message: '올바른 배치 정보를 입력해주세요.'});
     }
@@ -265,12 +347,16 @@ function savePlacement(req, res){
             return res.status(404).json({message: '보유한 아이템이 아닙니다.'});
         }
 
-        // 현재 설치 가능한 상품인지 확인
-        if ((item.category !== 'furniture' &&
-             item.category !== 'decoration') ||
+        // 상품 카테고리별 배치 영역 검사
+        const allowedArea =
+            item.category === 'furniture' ||
+            item.category === 'decoration' ? 'inside'
+            : item.category === 'wall' ? 'wall' : null;
+
+        if (allowedArea !== area ||
             !item.width || !item.height) {
             db.exec('ROLLBACK');
-            return res.status(400).json({message: '설치할 수 없는 상품입니다.'});
+            return res.status(400).json({ message: '해당 영역에 설치할 수 없는 상품입니다.' });
         }
 
         // 이미 설치된 아이템인지 확인
@@ -288,31 +374,33 @@ function savePlacement(req, res){
             return res.status(400).json({message: '설치되지 않은 아이템입니다.'});
         }
 
-        // 회전 상태에 따른 가구 크기
+        // 회전 상태에 따른 아이템 크기
         const width = rotated ? item.height : item.width;
         const height = rotated ? item.width : item.height;
 
-        // 집 내부 격자 범위 검사 (8 x 6)
-        if (grid_x + width > 8 ||
-            grid_y + height > 6) {
+        // 배치 영역별 격자 범위 검사
+        const grid = gridSizes[area];
+        if (grid_x + width > grid.columns ||
+            grid_y + height > grid.rows) {
             db.exec('ROLLBACK');
-            return res.status(400).json({message: '배치 영역을 벗어났습니다.'});
+            return res.status(400).json({ message: '배치 영역을 벗어났습니다.' });
         }
 
-        // 이동할 가구 자신의 기존 위치는 충돌 검사에서 제외
+        // 동일한 영역에 설치된 아이템 조회
         const placements = db.prepare(`
             SELECT p.grid_x, p.grid_y, p.rotated,
-                   items.width, items.height
+                items.width, items.height
             FROM item_placements AS p
             JOIN inventory_items AS inv
                 ON p.inventory_item_id = inv.id
             JOIN items ON inv.item_id = items.id
             WHERE inv.user_id = ?
-              AND p.area = ?
-              AND inv.id != ?
-        `).all(req.user.id, area, inventory_id);
+            AND p.area = ?
+            AND inv.id != ?
+            AND items.width IS NOT NULL
+            AND items.height IS NOT NULL`).all(req.user.id, area, inventory_id);
 
-        // 기존 가구와 충돌하는지 확인
+        // 기존 아이템과 충돌하는지 확인
         for (const placed of placements) {
             const placedWidth = placed.rotated ? placed.height : placed.width;
             const placedHeight = placed.rotated ? placed.width : placed.height;
@@ -328,7 +416,7 @@ function savePlacement(req, res){
                 return res.status(409).json({message: '다른 가구와 배치 위치가 겹칩니다.'});
             }
         }
-        // 기존 가구 위치 변경
+        // 기존 아이템 위치 변경
         if (isMoving){
             db.prepare(`
                 UPDATE item_placements

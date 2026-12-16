@@ -93,12 +93,54 @@ function showOutside() {
 showInside();
 
 const houseGrid = document.getElementById('house-grid');
+const wallGrid = document.getElementById('wall-grid');
+
 const placementMessage = document.getElementById('placement-message');
 const cancelPlacementBtn = document.getElementById('cancelPlacementBtn');
 const rotateFurnitureBtn = document.getElementById('rotateFurnitureBtn');
 
-const gridColumns = 8;
-const gridRows = 6;
+// 배치 영역별 정보
+const placementAreas = {
+    inside: {
+        element: houseGrid,
+        columns: 8,
+        rows: 6,
+        occupiedCells: []
+    },
+    wall: {
+        element: wallGrid,
+        columns: 8,
+        rows: 2,
+        occupiedCells: []
+    }
+};
+
+// 현재 선택된 배치 영역
+let selectedArea = 'inside';
+
+// 상품의 설치 가능 영역 반환
+function getItemArea(item){
+    if (!item.width || !item.height){
+        return null;
+    }
+    if (item.category === 'furniture' ||
+        item.category === 'decoration'){
+        return 'inside';
+    }
+    if (item.category === 'wall'){
+        return 'wall';
+    }
+    return null;
+}
+
+// 벽지 및 바닥 상품 확인
+function isDesignItem(item){
+    return (
+        (item.category === 'wall' &&
+         item.subcategory === 'wallpaper') ||
+        item.category === 'floor') 
+        && item.width === null && item.height === null;
+}
 
 // 이미지가 없는 상품의 기본 이모지
 const itemIcons = {
@@ -138,8 +180,6 @@ let rotated = false;
 let hoverCell = null;
 let isPlacing = false; // 가구 배치 요청 중복 실행 방지
 
-// 이미 가구가 차지한 칸 저장
-const occupiedCells = [];
 
 // 반투명 미리보기 생성
 const preview = document.createElement('div');
@@ -162,14 +202,17 @@ function getFurnitureSize() {
 
 // 배치 가능한 위치인지 검사
 function canPlace(column, row, width, height){
+    // 현재 배치 영역 정보
+    const grid = placementAreas[selectedArea];
+
     // 격자 밖으로 벗어나는지 확인
-    if (column < 0 || row < 0 || column + width > gridColumns || row + height > gridRows){
+    if (column < 0 || row < 0 || column + width > grid.columns || row + height > grid.rows){
         return false;
     }
     // 이미 가구가 놓인 칸인지 확인
     for (let r = row; r < row + height; r++){
         for (let c = column; c < column + width; c++){
-            if (occupiedCells.includes(r*gridColumns + c)){
+            if (grid.occupiedCells.includes(r*grid.columns + c)){
                 return false;
             }
         }
@@ -183,25 +226,41 @@ function updatePreview(column, row){
         preview.style.display = 'none';
         return ;
     }
+    // 현재 배치 영역
+    const grid = placementAreas[selectedArea];
+    // 부모 요소가 다른 경우에만 이동
+    if (preview.parentElement !== grid.element){
+        grid.element.appendChild(preview);
+    }
+
     const size = getFurnitureSize();
     preview.style.display = 'flex';
 
     // 미리보기 위치
-    preview.style.left = (column / gridColumns * 100) + '%';
-    preview.style.top = (row / gridRows * 100) + '%';
+    preview.style.left = (column / grid.columns * 100) + '%';
+    preview.style.top = (row / grid.rows * 100) + '%';
 
     // 미리보기 크기
-    preview.style.width = (size.width / gridColumns * 100) + '%';
-    preview.style.height = (size.height / gridRows * 100) + '%';
+    preview.style.width = (size.width / grid.columns * 100) + '%';
+    preview.style.height = (size.height / grid.rows * 100) + '%';
 
-    // 미리보기 가구 표시
-    preview.textContent = '';
-    const emoji = document.createElement('span');
-    emoji.textContent = selectedFurniture.emoji;
-    if (rotated){
-        emoji.style.transform = 'rotate(90deg)';
+    // 기존 미리보기 요소 모두 제거
+    preview.replaceChildren();
+
+    // 실제 이미지가 있으면 미리보기에도 표시
+    let visual;
+    if (selectedFurniture.image_path){
+        visual = document.createElement('img');
+        visual.src = selectedFurniture.image_path;
+        visual.alt = selectedFurniture.name;
+    }else{
+        visual = document.createElement('span');
+        visual.textContent = selectedFurniture.emoji;
     }
-    preview.appendChild(emoji);
+    if (rotated){
+        visual.style.transform = 'rotate(90deg)';
+    }
+    preview.appendChild(visual);
     
     // 배치 가능 여부에 따라 색상 변경
     if (canPlace(column, row, size.width, size.height)){
@@ -216,6 +275,44 @@ function updatePreview(column, row){
     }
 }
 
+// 추가: 벽지 및 바닥 적용
+async function applyDesign(item){
+    if (isManaging || isPlacing){
+        return;
+    }
+    if (!await showConfirm(
+        '디자인 변경',
+        `${item.name}을(를) 적용하시겠습니까?\n기존 디자인은 보관함으로 회수됩니다.`,
+        '적용하기'
+    )){
+        return;
+    }
+    isManaging = true;
+    try{
+        const response = await fetch('/api/inventory/design', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+                inventory_id: item.inventory_id
+            })
+        });
+        const data = await response.json();
+        if (!response.ok){
+            throw new Error(data.message);
+        }
+        await loadPlacedFurniture();
+        inventoryModal.close();
+        showInside();
+    }catch(error){
+        inventoryMessage.textContent = error.message;
+    }finally{
+        isManaging = false;
+    }
+}
+
 // 배치할 가구 선택
 function selectFurniture(item) {
     // 배치 요청 진행 중에는 선택 불가
@@ -227,40 +324,41 @@ function selectFurniture(item) {
         inventoryMessage.textContent = '이미 설치된 아이템입니다.';
         return;
     }
-    // 집 내부 가구 및 장식품만 배치
-    if (item.category !== 'furniture' && item.category !== 'decoration'){
+
+    // 상품의 배치 가능 영역 확인
+    const area = getItemArea(item);
+    if (area === null){
         inventoryMessage.textContent = '아직 설치할 수 없는 상품입니다.';
         return;
     }
 
-    // 배치 크기가 없는 상품 검사
-    if (!item.width || !item.height){
-        inventoryMessage.textContent = '배치할 수 없는 상품입니다.';
-        return ;
-    }
-    // 실제 구매한 아이템 정보 사용
+    // 배치할 영역 저장
+    selectedArea = area;
     selectedFurniture = {
-        inventory_id : item.inventory_id,
+        inventory_id: item.inventory_id,
         name: item.name,
         emoji: itemIcons[item.subcategory] || '📦',
         image_path: item.image_path,
         width: item.width,
         height: item.height
     };
+
     rotated = false;
     hoverCell = null;
     preview.style.display = 'none';
-    
-    // 보관함 닫고 집 내부 화면으로 이동
     inventoryModal.close();
     showInside();
 
-    // 설치 취소 버튼 표시
     rotateFurnitureBtn.hidden = false;
     cancelPlacementBtn.hidden = false;
-    // 설치 중 안내 메시지 표시
     placementMessage.hidden = false;
-    placementMessage.textContent = selectedFurniture.name + '을(를) 배치할 위치를 선택하세요.';
+
+    // 설치 영역 안내
+    const areaName = selectedArea === 'wall' ? '벽면' : '실내';
+
+    placementMessage.textContent = item.name + '을(를) 설치할 ' 
+                                    + areaName + ' 위치를 선택하세요.';
+
 }
 
 // 가구 설치 취소
@@ -303,6 +401,11 @@ function rotateFurniture(){
 
 // 저장된 가구를 화면에 표시
 function renderPlacedFurniture(item) {
+    const grid = placementAreas[item.area];
+    if (!grid){
+        return;
+    }
+
     const width = item.rotated ? item.height : item.width;
     const height = item.rotated ? item.width : item.height;
     const column = item.grid_x;
@@ -331,12 +434,12 @@ function renderPlacedFurniture(item) {
     furniture.appendChild(visual);
 
     // 가구 배치 위치
-    furniture.style.left = (column / gridColumns * 100) + '%';
-    furniture.style.top = (row / gridRows * 100) + '%';
+    furniture.style.left = (column / grid.columns * 100) + '%';
+    furniture.style.top = (row / grid.rows * 100) + '%';
 
     // 가구 크기
-    furniture.style.width = (width / gridColumns * 100) + '%';
-    furniture.style.height = (height / gridRows * 100) + '%';
+    furniture.style.width = (width / grid.columns * 100) + '%';
+    furniture.style.height = (height / grid.rows * 100) + '%';
 
     // 설치된 가구 클릭 시 관리 화면 표시
     furniture.addEventListener('click', event => {
@@ -347,12 +450,12 @@ function renderPlacedFurniture(item) {
         event.stopPropagation();
         openFurnitureManager(item);
     });
-    houseGrid.appendChild(furniture);
+    grid.element.appendChild(furniture);
 
     // 가구가 차지한 칸 기록
     for (let r = row; r < row + height; r++) {
         for (let c = column; c < column + width; c++) {
-            occupiedCells.push(r * gridColumns + c);
+            grid.occupiedCells.push(r * grid.columns + c);
         }
     }
 }
@@ -370,118 +473,113 @@ async function loadPlacedFurniture() {
             data.message || '가구 배치 정보 조회 실패'
         );
     }
-    // 기존 화면에 출력된 가구 제거
-    houseGrid.querySelectorAll('.placed-furniture')
-        .forEach(furniture => furniture.remove());
-    // 기존 충돌 검사 데이터 초기화
-    occupiedCells.length = 0;
-    // 보관함 데이터 갱신
-    inventoryProducts = data;
 
-    // 집 내부에 설치된 가구 복원
-    for (const item of inventoryProducts) {
-        if (item.area === 'inside') {
-            renderPlacedFurniture(item);
-        }
-    }
+    inventoryProducts = data;
+    // 기존 화면 출력 함수 재사용
+    redrawPlacedFurniture();
 }
 
-// 마우스가 움직이면 미리보기만 표시
-houseGrid.addEventListener('mousemove', function(event){
-    if (selectedFurniture === null){
-        return;
-    }
-    const rect = houseGrid.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const column = Math.floor(x / (rect.width / gridColumns));
-    const row = Math.floor(y / (rect.height / gridRows));
-    if (column < 0 || column >= gridColumns || row < 0 || row >= gridRows){
-        preview.style.display = 'none';
+// 배치 영역별 마우스 이벤트 등록
+for (const [area, grid] of Object.entries(placementAreas)){
+    // 마우스 이동 시 미리보기 표시
+    grid.element.addEventListener('mousemove', event => {
+        if (selectedFurniture === null ||
+            selectedArea !== area ||
+            isPlacing){
+            return;
+        }
+
+        const rect = grid.element.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const column = Math.floor(x / (rect.width / grid.columns));
+        const row = Math.floor(y / (rect.height / grid.rows));
+
+        if (column < 0 || column >= grid.columns ||
+            row < 0 || row >= grid.rows){
+            preview.style.display = 'none';
+            hoverCell = null;
+            return;
+        }
+        hoverCell = { column, row };
+        updatePreview(column, row);
+    });
+
+    // 격자 밖으로 이동 시 미리보기 숨김
+    grid.element.addEventListener('mouseleave', () => {
+        if (selectedArea !== area){
+            return;
+        }
         hoverCell = null;
-        return;
-    }
-    hoverCell = {column: column, row: row};
-    updatePreview(column, row);
-});
+        preview.style.display = 'none';
+    });
 
-// 마우스가 격자 밖으로 나가면 미리보기 숨김
-houseGrid.addEventListener('mouseleave', function(){
-    hoverCell = null;
-    preview.style.display = 'none';
-});
-
-// 격자를 클릭했을 때만 실제 가구 배치
-houseGrid.addEventListener('click', async function(event) {
-    if(selectedFurniture === null || isPlacing || isManaging){
-        return;
-    }
-    const rect = houseGrid.getBoundingClientRect();
-
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    const column = Math.floor(x/ (rect.width / gridColumns));
-    const row = Math.floor(y/ (rect.height / gridRows));
-    const size = getFurnitureSize();
-
-    // 배치할 수 없다면 가구를 생성하지 않음
-    if (!canPlace(column, row, size.width, size.height)){
-        placementMessage.textContent = '배치할 수 없는 위치입니다.';
-        return;
-    }
-
-    // 중복 요청 방지
-    isPlacing = true;
-    rotateFurnitureBtn.disabled = true;
-    cancelPlacementBtn.disabled = true;
-    let saved = false;
-
-    try {
-        // 서버에 배치 정보 전송
-        const response = await fetch('/api/inventory/place', {
-            method: movingFurniture !== null ? 'PUT' :'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`
-            },
-            body: JSON.stringify({
-                inventory_id: selectedFurniture.inventory_id,
-                area: 'inside',
-                grid_x: column,
-                grid_y: row,
-                rotated: rotated ? 1 : 0
-            })
-        });
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message);
+    // 격자 클릭 시 실제 아이템 배치
+    grid.element.addEventListener('click', async event => {
+        if (selectedFurniture === null ||
+            selectedArea !== area ||
+            isPlacing || isManaging){
+            return;
         }
-        saved = true;
 
-        // DB에 저장된 실제 가구 상태 갱신
-        await loadPlacedFurniture();
-    } catch (error) {
-        console.error('가구 배치 오류:', error);
+        const rect = grid.element.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const column = Math.floor(x / (rect.width / grid.columns));
+        const row = Math.floor(y / (rect.height / grid.rows));
+        const size = getFurnitureSize();
 
-        if (!saved){
-            placementMessage.hidden = false;
-            placementMessage.textContent = error.message;
+        if (!canPlace(column, row, size.width, size.height)){
+            placementMessage.textContent = '배치할 수 없는 위치입니다.';
+            return;
         }
-        else{
-            alert('저장은 완료되었습니다. 화면을 새로고침 해주세요.');
+
+        isPlacing = true;
+        rotateFurnitureBtn.disabled = true;
+        cancelPlacementBtn.disabled = true;
+        let saved = false;
+
+        try{
+            const response = await fetch('/api/inventory/place', {
+                method: movingFurniture !== null ? 'PUT' : 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    inventory_id: selectedFurniture.inventory_id,
+                    // 실제 배치 영역 전송
+                    area: selectedArea,
+                    grid_x: column,
+                    grid_y: row,
+                    rotated: rotated ? 1 : 0
+                })
+            });
+            const data = await response.json();
+            if (!response.ok){
+                throw new Error(data.message);
+            }
+            saved = true;
+            await loadPlacedFurniture();
+        }catch(error){
+            console.error('아이템 배치 오류:', error);
+            if (!saved){
+                placementMessage.hidden = false;
+                placementMessage.textContent = error.message;
+            }else{
+                alert('저장은 완료되었습니다. 화면을 새로고침 해주세요.');
+            }
+        }finally{
+            isPlacing = false;
+            rotateFurnitureBtn.disabled = false;
+            cancelPlacementBtn.disabled = false;
+            if (saved){
+                movingFurniture = null;
+                cancelPlacement();
+            }
         }
-    } finally {
-        isPlacing = false;
-        rotateFurnitureBtn.disabled = false;
-        cancelPlacementBtn.disabled = false;
-        // DB 저장 성공 시 배치 모드 종료
-        if (saved) {
-            movingFurniture = null;
-            cancelPlacement();
-        }
-    }
-});
+    });
+}
 
 // 상점 관련 요소
 const shopModal = document.getElementById('shopModal');
@@ -551,10 +649,7 @@ function renderShopItems() {
         buyBtn.textContent = '구매하기';
 
         // 아직 사용 기능이 구현되지 않은 상품
-        const unsupported = item.width === null ||
-                            item.height === null ||
-                            (item.category !== 'furniture' &&
-                                item.category !== 'decoration');
+        const unsupported = getItemArea(item) === null && !isDesignItem(item);
         if (unsupported) {
             buyBtn.textContent = '준비 중';
         }
@@ -717,8 +812,10 @@ function renderInventoryItems(){
         // 설치 상태 표시
         const status = document.createElement('p');
         status.textContent = isPlaced ? '설치 완료' : '보관 중';
-        // 설치 버튼
-        const installBtn = document.createElement('button');
+        // 설치 및 적용 버튼
+        const installBtn = document.createElement('button');        
+        // 디자인 상품 구분
+        const design = isDesignItem(item);
 
         installBtn.textContent = isPlaced ? '설치 완료' : '설치하기';
         // 이미 설치된 아이템은 중복 설치 방지
@@ -730,7 +827,13 @@ function renderInventoryItems(){
                 return;
             }
             cancelPlacement();
-            selectFurniture(item);
+
+            // 디자인 상품은 즉시 적용
+            if(design){
+                applyDesign(item);
+            }else{
+                selectFurniture(item);
+            }
         });
 
         // 판매 버튼
@@ -744,6 +847,18 @@ function renderInventoryItems(){
             sellInventoryItem(item);
         });
         card.append(image, name, status, installBtn, sellBtn);
+        
+        // 추가: 적용된 디자인 회수 버튼
+        if (design && isPlaced){
+            const storeBtn = document.createElement('button');
+            storeBtn.textContent = '보관함으로 회수';
+            storeBtn.addEventListener('click', () => {
+                storeFurniture(item);
+            });
+            card.appendChild(storeBtn);
+        }
+
+        card.appendChild(sellBtn);
         inventoryItems.appendChild(card);
     }
 }
@@ -828,13 +943,65 @@ function openFurnitureManager(item){
     furnitureModal.showModal();
 }
 
+// 벽지 및 바닥 디자인 출력
+function renderRoomDesign(){
+    const designColors = {
+        56: '#f4e5d5',
+        57: '#d5e5ce',
+        58: '#d5e0ed',
+
+        59: '#e1c29b',
+        60: '#b48d68',
+        61: '#80604c',
+        62: '#eee9e2',
+        63: '#bfc4c7',
+        64: '#d7c5bd'
+    };
+
+    // 기존 디자인 초기화
+    wallGrid.style.backgroundColor = '';
+    houseGrid.style.backgroundColor = '';
+    wallGrid.style.backgroundImage = '';
+    houseGrid.style.backgroundImage = '';
+
+    for (const item of inventoryProducts){
+        if (!isDesignItem(item) || item.area === null){
+            continue;
+        }
+        const grid = placementAreas[item.area];
+        if (!grid){
+            continue;
+        }
+
+        // 상품별 배경색 적용
+        grid.element.style.backgroundColor =
+            designColors[item.item_id] || '#eeeeee';
+
+        // 실제 디자인 이미지가 등록된 경우
+        if (item.image_path){
+            grid.element.style.backgroundImage =
+                `url("${item.image_path}")`;
+        }
+    }
+}
+
 // 현재 보관함 정보를 기준으로 집 내부 다시 출력
 function redrawPlacedFurniture(excludedId = null){
-    houseGrid.querySelectorAll('.placed-furniture')
-        .forEach(furniture => furniture.remove());
-    occupiedCells.length = 0;
+    // 벽지 및 바닥 다지안 복원
+    renderRoomDesign();
+
+    // 모든 배치 영역 초기화
+    for (const grid of Object.values(placementAreas)){
+        grid.element.querySelectorAll('.placed-furniture')
+            .forEach(furniture => furniture.remove());
+        grid.occupiedCells.length = 0;
+    }
+    // 모든 배치 영역의 아이템 복원
     for (const item of inventoryProducts){
-        if (item.area === 'inside' &&
+        if (isDesignItem(item)){
+            continue;
+        }
+        if (placementAreas[item.area] &&
             item.inventory_id !== excludedId){
             renderPlacedFurniture(item);
         }
@@ -843,8 +1010,13 @@ function redrawPlacedFurniture(excludedId = null){
 
 // 가구 위치 변경 시작
 function startMovingFurniture(item){
+    // 기존 설치 영역 확인
+    if(!placementAreas[item.area]){
+        return;
+    }
+    selectedArea = item.area;
     movingFurniture = item;
-    
+
     // 이동할 가구만 화면 및 충돌 검사에서 제외
     redrawPlacedFurniture(item.inventory_id);
     selectedFurniture = {
@@ -870,7 +1042,7 @@ function startMovingFurniture(item){
     placementMessage.textContent = item.name + '의 새로운 위치를 선택하세요.';
 }
 
-// 가구 회수
+// 가구 및 디자인 회수
 async function storeFurniture(item){
     if (isManaging) {
         return;
@@ -899,7 +1071,16 @@ async function storeFurniture(item){
             throw new Error(data.message);
         }
         await loadPlacedFurniture();
-        furnitureModal.close();
+
+        // 가구 관리 모달에서 회수한 경우
+        if(furnitureModal.open){
+            furnitureModal.close();
+        }
+        // 보관함에서 회수한 경우
+        if (inventoryModal.open){
+            renderInventoryItems();
+            inventoryMessage.textContent = data.message;
+        }
     }catch(error){
         furnitureMessage.textContent = error.message;
     }finally{
@@ -997,7 +1178,8 @@ logoutBtn.addEventListener('click', async() => {
         '로그아웃'
     )){
         return;
-    }sToken = null;
+    }
+    accessToken = null;
     window.location.reload();
 });
 
