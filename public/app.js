@@ -472,11 +472,19 @@ function renderPlacedFurniture(item) {
     // 설치된 가구 클릭 시 관리 화면 표시
     furniture.addEventListener('click', event => {
         // 다른 가구를 배치하는 중에는 관리 화면을 열지 않음
-        if (selectedFurniture !== null || isPlacing){
+        if (selectedFurniture !== null || isPlacing
+            || isManaging || isFarming){
             return;
         }
         event.stopPropagation();
-        openFurnitureManager(item);
+
+        // 밭은 농사 기능으로 연결
+        if (item.category === 'plot'){
+            handlePlotClick(item);
+        }
+        else{
+           openFurnitureManager(item); 
+        }
     });
     grid.element.appendChild(furniture);
 
@@ -503,8 +511,13 @@ async function loadPlacedFurniture() {
     }
 
     inventoryProducts = data;
+
+    // 재배 중인 작물 정보 조회
+    await loadFarmCrops();
     // 기존 화면 출력 함수 재사용
     redrawPlacedFurniture();
+    // 밭 위에 작물 표시
+    updateFarmVisuals();
 }
 
 // 배치 영역별 마우스 이벤트 등록
@@ -726,7 +739,8 @@ function renderShopItems() {
         buyBtn.textContent = '구매하기';
 
         // 아직 사용 기능이 구현되지 않은 상품
-        const unsupported = getItemArea(item) === null && !isDesignItem(item);
+        const unsupported = getItemArea(item) === null && 
+            !isDesignItem(item) && item.category !== 'seed';
         if (unsupported) {
             buyBtn.textContent = '준비 중';
         }
@@ -853,6 +867,14 @@ function renderInventoryItems(){
     inventoryItems.innerHTML = '';
     inventoryMessage.textContent = '';
 
+    // 수확 작물 분류 선택 시 전용 화면 출력
+    if (inventoryStatus === 'harvested'){
+        loadHarvestedCrops();
+        return;
+    }
+    // 일반 보관함에서는 시세 안내 숨김
+    marketCountdown.hidden = true;
+
     // 동일 상품별로 아이템 묶기
     const groupedItems = new Map();
 
@@ -886,6 +908,9 @@ function renderInventoryItems(){
 
         const item = items[0];
         const design = isDesignItem(item);
+
+        // 씨앗 여부 확인
+        const isSeed = item.category === 'seed';
 
         // 상품 카드 생성
         const card = document.createElement('div');
@@ -923,39 +948,51 @@ function renderInventoryItems(){
 
         // 보관 및 설치 수량 표시
         const status = document.createElement('p');
-        status.textContent =
-            `보관 ${storedCount}개 / 설치 ${placedCount}개`;
+        status.textContent = isSeed
+            ? `보유 ${storedCount}개 ` 
+            : `보관 ${storedCount}개 / 설치 ${placedCount}개`;
+        card.append(image, name, status);
 
-        // 설치 버튼
-        const installBtn = document.createElement('button');
-        installBtn.textContent = storedCount === 0
-            ? '설치 완료' : design ? '적용하기' : '설치하기';
-        installBtn.disabled =
-            storedCount === 0 ||
-            inventoryStatus === 'placed' ||
-            (!design && getItemArea(item) === null);
+        if(!isSeed){
+            // 설치 버튼
+            const installBtn = document.createElement('button');
+            installBtn.textContent = storedCount === 0
+                ? '설치 완료' : design ? '적용하기' : '설치하기';
+            installBtn.disabled =
+                storedCount === 0 ||
+                inventoryStatus === 'placed' ||
+                (!design && getItemArea(item) === null);
 
-        installBtn.addEventListener('click', () => {
-            if (isManaging || isPlacing) {
-                return;
-            }
-            // 현재 보관 중인 첫 번째 아이템
-            const target = getStoredItems(item.item_id)[0];
+            installBtn.addEventListener('click', () => {
+                if (isManaging || isPlacing) {
+                    return;
+                }
+                // 현재 보관 중인 첫 번째 아이템
+                const target = getStoredItems(item.item_id)[0];
 
-            if (!target) {
-                return;
-            }
-            cancelPlacement();
+                if (!target) {
+                    return;
+                }
+                cancelPlacement();
 
-            if (design) {
-                applyDesign(target);
-            } 
-            else {
-                selectFurniture(target);
-            }
-        });
-        card.append(image, name, status, installBtn);
+                if (design) {
+                    applyDesign(target);
+                } 
+                else {
+                    selectFurniture(target);
+                }
+            });
+            card.appendChild(installBtn);
+        } 
+        else{
+            // 씨앗 사용 방법 안내
+            const guide = document.createElement('p');
+            guide.className = 'seed-guide';
+            guide.textContent = '빈 밭을 클릭하여 심을 수 있어요.';
 
+            card.appendChild(guide);
+
+        }
         // 판매 버튼
         const sellBtn = document.createElement('button');
         sellBtn.className = 'sell-btn';
@@ -1011,11 +1048,20 @@ inventoryBtn.addEventListener('click', async () => {
 
 // 보관함 닫기
 closeInventoryBtn.addEventListener('click', () => {
+    // 작물 판매 중에는 닫기 제한
+    if (isSellingCrop){
+        return;
+    }
     inventoryModal.close();
 });
 
 // 보관함 상태별 분류
 inventoryCategories.addEventListener('click', event => {
+    // 작물 판매 중에는 분류 변경 제한
+    if (isSellingCrop || isManaging || isFarming){
+        return;
+    }
+    
     const button = event.target.closest('button');
     if (!button) {
         return;

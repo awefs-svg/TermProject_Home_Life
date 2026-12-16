@@ -82,5 +82,34 @@ export function openDb() {
     if (!userColumns.some(column => column.name === 'character_type')) {
         db.exec("ALTER TABLE users ADD COLUMN character_type TEXT");
     }
+
+    // 농사 시스템 관련 테이블
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS crops (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plot_inventory_id INTEGER NOT NULL UNIQUE,
+            seed_item_id INTEGER NOT NULL,
+            planted_at INTEGER NOT NULL,
+            ready_at INTEGER NOT NULL
+                CHECK (ready_at >= planted_at),
+            FOREIGN KEY (plot_inventory_id)
+                REFERENCES inventory_items(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY (seed_item_id)
+                REFERENCES items(id)
+        );
+        CREATE TABLE IF NOT EXISTS harvested_crops (
+            user_id INTEGER NOT NULL,
+            seed_item_id INTEGER NOT NULL,
+            quantity INTEGER NOT NULL DEFAULT 0
+                CHECK (quantity >= 0),
+            PRIMARY KEY (user_id, seed_item_id),
+            FOREIGN KEY (user_id)
+                REFERENCES users(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY (seed_item_id)
+                REFERENCES items(id)
+        );
+    `);
     return db;
 }

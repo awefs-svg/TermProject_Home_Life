@@ -6,6 +6,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createAccessToken, authMiddleware } from './auth.js';
 
+import { registerFarmRoutes } from './farm.js';
+
+
 const app = express();
 const port = 3000;
 const db = openDb();
@@ -309,6 +312,16 @@ app.post('/api/inventory/design', requireAuth, (req, res) => {
     }
 });
 
+// 밭에 재배 중인 작물이 있는지 확인
+function hasGrowingCrop(inventoryId) {
+    const crop = db.prepare(`
+        SELECT id FROM crops
+        WHERE plot_inventory_id = ?
+    `).get(inventoryId);
+
+    return Boolean(crop);
+}
+
 // 구매한 아이템 배치 API
 function savePlacement(req, res){
     const { inventory_id, area, grid_x, grid_y, rotated } = req.body ?? {};
@@ -370,10 +383,16 @@ function savePlacement(req, res){
             db.exec('ROLLBACK');
             return res.status(409).json({message: '이미 설치된 아이템입니다.'});
         }
+
         if (isMoving && !existing) {
             db.exec('ROLLBACK');
             return res.status(400).json({message: '설치되지 않은 아이템입니다.'});
         }
+        // 작물이 심어진 밭은 이동 불가능
+        if (isMoving && hasGrowingCrop(inventory_id)) {
+            db.exec('ROLLBACK');
+            return res.status(409).json({message: '작물을 수확한 후 밭을 이동할 수 있습니다.'});
+        }        
 
         // 회전 상태에 따른 아이템 크기
         const width = rotated ? item.height : item.width;
@@ -465,6 +484,25 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
     }
 
     try{
+        db.exec('BEGIN IMMEDIATE');
+        // 사용자 소유권 확인
+        const item = db.prepare(`
+            SELECT id FROM inventory_items
+            WHERE id = ? AND user_id = ?
+        `).get(inventoryId, req.user.id);
+        if (!item) {
+            db.exec('ROLLBACK');
+            return res.status(404).json({
+                message: '회수할 수 없는 아이템입니다.'
+            });
+        }
+        // 재배 중인 밭 회수 제한
+        if (hasGrowingCrop(inventoryId)) {
+            db.exec('ROLLBACK');
+            return res.status(409).json({
+                message: '작물을 수확한 후 밭을 회수할 수 있습니다.'
+            });
+        }
         // 자신의 아이템 배치 정보만 삭제
         const result = db.prepare(`
             DELETE FROM item_placements
@@ -485,6 +523,9 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
         });
 
     }catch(error){
+        if (db.isTransaction){
+            db.exec('ROLLBACK');
+        }
         console.error('가구 회수 오류:', error);
 
         return res.status(500).json({
@@ -517,6 +558,11 @@ app.post('/api/inventory/sell', requireAuth, (req, res) => {
             return res.status(404).json({
                 message: '판매할 수 없는 아이템입니다.'
             });
+        }
+        // 재배 중인 밭 판매 제한
+        if (hasGrowingCrop(inventory_id)){
+            db.exec('ROLLBACK');
+            return res.status(409).json({meeage:'작물을 수확한 후 밭을 판매할 수 있습니다.'});
         }
         // 구매 가격의 50% 지급
         const sellPrice = Math.floor(item.buy_price / 2);
@@ -556,6 +602,9 @@ app.post('/api/inventory/sell', requireAuth, (req, res) => {
         });
     }
 });
+
+// 농사 시스템 API 등록
+registerFarmRoutes(app, db, requireAuth);
 
 // app.listen() = 서버 실행
 app.listen(port, ()=>{console.log('서버가 실행되었습니다.');});

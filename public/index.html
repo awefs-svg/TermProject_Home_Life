@@ -96,7 +96,10 @@
             <button data-status="all">전체</button>
             <button data-status="stored">보관 중</button>
             <button data-status="placed">설치 완료</button>
+            <button data-status="harvested">수확 작물</button>
         </div>
+        <!-- 다음 시세 변경까지 남은 시간 -->
+        <p id="marketCountdown" hidden></p>
         <!-- 보관함 안내 메시지 -->
         <p id="inventoryMessage"></p>
         <!-- 구매한 아이템 목록 -->
@@ -151,6 +154,23 @@
             <button id="confirmOkBtn">확인</button>
         </div>
     </dialog>
+
+    <!-- 추가: 씨앗 심기 모달 -->
+    <dialog id="farmModal" class="game-modal">
+        <div class="modal-header">
+            <h2>씨앗 심기</h2>
+            <button id="closeFarmBtn">닫기</button>
+        </div>
+        <p>밭에 심을 씨앗을 선택해주세요.</p>
+        <div id="seedItems"></div>
+        <p id="farmMessage"></p>
+        <button id="managePlotBtn">
+            밭 관리하기
+        </button>
+    </dialog>
     <script src="app.js"></script>
+
+    <!-- 농사 기능 -->
+    <script src="farm.js"></script>
 </body>
 </html>
