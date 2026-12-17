@@ -10,7 +10,8 @@ import { registerFarmRoutes } from './farm.js';
 
 
 const app = express();
-const port = 3000;
+// 테스트 서버 포트를 별도로 설정 가능
+const port = Number(process.env.PORT || 3000);
 const db = openDb();
 
 // JWT 비밀키 파일 경로

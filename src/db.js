@@ -4,7 +4,10 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // DB 파일 위치
-const dbPath = fileURLToPath(new URL('../data/game.sqlite', import.meta.url));
+const dbPath = process.env.DB_PATH ||
+    fileURLToPath(
+        new URL('../data/game.sqlite', import.meta.url)
+    );
 
 // 데이터베이스 연결
 export function openDb() {

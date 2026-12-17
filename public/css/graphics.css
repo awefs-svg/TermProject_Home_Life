@@ -441,3 +441,90 @@
         height: 150px;
     }
 }
+
+/* 제목 나뭇잎 장식 */
+.decorated-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    color: #705344;
+    font-family: 'Jua', sans-serif;
+    white-space: nowrap; /* 수정: 제목 줄바꿈 방지 */
+}
+
+/* PNG 나뭇잎 리소스 적용 */
+.decorated-title::before,
+.decorated-title::after {
+    content: '';
+
+    display: inline-block;
+    width: 65px;
+    height: 45px;
+    flex-shrink: 0;
+
+    background-image: url('/assets/ui/leaf.png');
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    pointer-events: none;
+}
+
+/* 오른쪽 나뭇잎 좌우 반전 */
+.decorated-title::after {
+    transform: scaleX(-1);
+}
+
+/* 수정: 로그인 화면 제목 크기 조절 */
+#auth-screen .decorated-title {
+    font-size: clamp(20px, 5vw, 28px);
+    gap: 6px;
+}
+
+#auth-screen .decorated-title::before,
+#auth-screen .decorated-title::after {
+    width: 40px;
+    height: 30px;
+}
+
+/* 메인 게임 헤더 */
+#game-screen .decorated-title {
+    gap: 8px;
+}
+
+#game-screen .decorated-title::before,
+#game-screen .decorated-title::after {
+    width: 48px;
+    height: 32px;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 600px) {
+    .decorated-title {
+        gap: 5px;
+    }
+
+    .decorated-title::before,
+    .decorated-title::after {
+        width: 30px;
+        height: 24px;
+    }
+
+    #auth-screen .decorated-title::before,
+    #auth-screen .decorated-title::after,
+    #game-screen .decorated-title::before,
+    #game-screen .decorated-title::after {
+        width: 24px;
+        height: 20px;
+    }
+}
+
+/* 좁은 화면에서 제목 잘림 방지 */
+@media (max-width: 380px) {
+    .decorated-title::before,
+    .decorated-title::after {
+        display: none;
+    }
+}
