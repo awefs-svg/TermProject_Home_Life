@@ -42,25 +42,28 @@ function openFurnitureManager(item){
 
 // 벽지 및 바닥 디자인 출력
 function renderRoomDesign(){
+    // 실제 상품 이름에 맞는 배경색
     const designColors = {
-        56: '#f4e5d5',
-        57: '#d5e5ce',
-        58: '#d5e0ed',
+        56: '#f4e5d5', // 크림 벽지
+        57: '#efd0d8', // 핑크 벽지
+        58: '#d5e5ed', // 하늘 벽지
 
-        59: '#e1c29b',
-        60: '#b48d68',
-        61: '#80604c',
-        62: '#eee9e2',
-        63: '#bfc4c7',
-        64: '#d7c5bd'
+        59: '#e1c29b', // 원목 바닥
+        60: '#f1e9dc', // 화이트 우드 바닥
+        61: '#d8c7b4', // 체크 타일 바닥
+        62: '#efd0d8', // 핑크 타일 바닥
+        63: '#c8dfe9', // 하늘 타일 바닥
+        64: '#f0dfab'  // 노랑 타일 바닥
     };
-
     // 기존 디자인 초기화
-    wallGrid.style.backgroundColor = '';
-    houseGrid.style.backgroundColor = '';
-    wallGrid.style.backgroundImage = '';
-    houseGrid.style.backgroundImage = '';
-
+    for (const element of [wallGrid, houseGrid]){
+        element.style.backgroundColor = '';
+        element.style.backgroundImage = '';
+        element.style.backgroundSize = '';
+        element.style.backgroundRepeat = '';
+        element.style.backgroundPosition = '';
+    }
+    // 설치된 벽지 및 바닥 확인
     for (const item of inventoryProducts){
         if (!isDesignItem(item) || item.area === null){
             continue;
@@ -69,16 +72,26 @@ function renderRoomDesign(){
         if (!grid){
             continue;
         }
-
+        const element = grid.element;
         // 상품별 배경색 적용
-        grid.element.style.backgroundColor =
+        element.style.backgroundColor =
             designColors[item.item_id] || '#eeeeee';
 
-        // 실제 디자인 이미지가 등록된 경우
-        if (item.image_path){
-            grid.element.style.backgroundImage =
-                `url("${item.image_path}")`;
+        if(!Object.hasOwn(designColors, item.item_id)){
+            continue;
         }
+        element.style.backgroundImage = `url("/assets/textures/${item.item_id}.png")`;
+        // 텍스처 반복 표시
+        element.style.backgroundRepeat = 'repeat';
+        element.style.backgroundPosition = 'center';
+
+        // 벽지 및 바닥별 이미지 크기
+        if (item.category === 'wall'){
+            element.style.backgroundSize = '72px 72px';
+        }else{
+            element.style.backgroundSize = '120px 120px';
+        }
+        
     }
 }
 

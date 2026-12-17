@@ -11,16 +11,10 @@ let selectedPlot = null;
 let selectedCropId = null;
 let isFarming = false;
 
-// 임시 작물 이미지
-const cropIcons = {
-    65: '🥕',
-    66: '🥔',
-    67: '🍅',
-    68: '🍓',
-    69: '🌽',
-    70: '🎃',
-    71: '🍉'
-};
+// 작물별 성장 단계 이미지 경로
+function getCropImage(seedId, stage){
+    return `/assets/crops/${seedId}/${stage}.png`;
+}
 
 // 농사 API 요청
 async function farmRequest(url, method = 'GET', body = null) {
@@ -111,11 +105,17 @@ function openFarmManager(plot) {
         const card = document.createElement('div');
         card.className = 'seed-card';
 
+        // 실제 씨앗 상품 이미지
+        const image = document.createElement('img');
+        image.className = 'seed-icon';
+        image.src = seed.image_path ||
+            getCropImage(seed.item_id, 'harvested');
+        image.alt = seed.name;
+
+        // 이모지 제거 및 이름 표시
         const name = document.createElement('span');
 
-        name.textContent =
-            `${cropIcons[seed.item_id] || '🌱'} ` +
-            `${seed.name} × ${items.length}`;
+        name.textContent = `${seed.name} × ${items.length}`;
 
         const button = document.createElement('button');
         button.textContent = '심기';
@@ -123,8 +123,8 @@ function openFarmManager(plot) {
         button.addEventListener('click', () => {
             plantSeed(plot, seed);
         });
-
-        card.append(name, button);
+        // 씨앗 이미지 함께 출력
+        card.append(image, name, button);
         seedItems.appendChild(card);
     }
 
@@ -219,24 +219,40 @@ function updateFarmVisuals() {
         }
         const progress = getCropProgress(crop);
 
+        // 성장 단계 결정
+        let stage = 'sprout';
+        if (progress >= 100){
+            stage = 'mature';
+        }
+        else if (progress >= 50){
+            stage = 'growing';
+        }
+
         // 작물 이미지 요소
         let visual = plot.querySelector('.crop-visual');
 
+        if (visual && visual.tagName !== 'IMG') {
+            visual.remove();
+            visual = null;
+        }
+
         if (!visual) {
-            visual = document.createElement('span');
+            visual = document.createElement('img');
             visual.className = 'crop-visual';
+            visual.alt = crop.name;
             plot.appendChild(visual);
         }
 
-        // 성장 단계별 임시 이미지
-        visual.textContent =
-            progress >= 100
-                ? cropIcons[crop.seed_item_id] || '🌿'
-                : progress >= 50 ? '🌿' : '🌱';
+        const imagePath = getCropImage(crop.seed_item_id, stage);
+
+        // 성장 단계가 변경된 경우에만 이미지 갱신
+        if (visual.getAttribute('src') !== imagePath){
+            visual.src = imagePath;
+        }
 
         // 선택한 작물에만 성장 표시창 생성
         if (selectedCropId !== crop.id ||
-            selectedFurniture !== null) {
+            selectedFurniture !== null){
             continue;
         }
 
@@ -258,6 +274,7 @@ function updateFarmVisuals() {
 
         const time = document.createElement('div');
         time.className = 'crop-time';
+
         time.textContent = progress >= 100
             ? '성장 완료!'
             : formatCropTime(crop.ready_at - Date.now()) +
@@ -397,7 +414,15 @@ function renderHarvestedCrops() {
         // 작물 이미지
         const image = document.createElement('div');
         image.className = 'shop-item-image';
-        image.textContent = cropIcons[crop.seed_item_id] || '🌿';
+
+        // 이모지 대신 수확 작물 PNG 표시
+        const cropImage = document.createElement('img');
+        cropImage.src =
+            getCropImage(crop.seed_item_id, 'harvested');
+
+        cropImage.alt = crop.name;
+
+        image.appendChild(cropImage);
 
         // 보유 수량
         const quantity = document.createElement('span');

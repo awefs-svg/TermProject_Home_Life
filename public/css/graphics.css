@@ -1,0 +1,443 @@
+/* 기존 게임 좌표 및 API를 유지하는 최종 그래픽 레이어 */
+
+/* 전체 게임 화면 및 상단 헤더 */
+#game-screen {
+    background: #faf5eb;
+    color: #705344;
+}
+
+#game-screen header {
+    background: linear-gradient(
+        110deg,
+        #f6e8d4,
+        #efdbc6
+    );
+}
+
+#game-screen header h1 {
+    font-family: 'Jua', sans-serif;
+}
+
+/* 보유 골드 표시 */
+#game-screen .coin-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+/* 골드 코인 이미지 */
+.coin-display img {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+}
+
+
+/* 하단 메뉴 및 아이콘 */
+#game-screen nav {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* 하단 메뉴 버튼 */
+#game-screen nav button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 3px;
+    padding: 6px 13px;
+}
+
+/* 하단 메뉴 아이콘 */
+#game-screen nav img {
+    width: 29px;
+    height: 29px;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+
+/* 집 내부 및 마당 주변 배경 */
+
+/* 수정: 집 내부와 마당에 동일한 자연 배경 적용 */
+#inside,
+#outside {
+    background-image: url('/assets/scenery/background.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    padding: 6px 15px;
+}
+
+
+/* 집 외형 및 지붕 디자인 */
+
+/* 집 내부 전체 영역 */
+.game-area {
+    position: relative;
+
+    width: 100%;
+
+    max-width: clamp(
+        280px,
+        calc((100dvh - 330px) * 1.3333),
+        780px
+    );
+
+    /* 지붕 및 하단 여백 축소 */
+    margin: 55px auto 0;
+
+    /* 가로 너비 유지, 상하 여백 축소 */
+    padding: 18px 36px 20px;
+
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    box-sizing: border-box;
+
+    isolation: isolate;
+}
+
+/* 원목 집 프레임 */
+.game-area::after {
+    content: '';
+    position: absolute;
+
+    inset: 0;
+
+    background-image: url('/assets/scenery/house-frame.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+
+    pointer-events: none;
+
+    /* 수정: 프레임이 배경 뒤로 사라지는 문제 방지 */
+    z-index: 0;
+}
+
+/* 집 기와지붕 */
+.game-area::before {
+    content: '';
+    position: absolute;
+
+    left: -3%;
+    right: -3%;
+
+    /* 지붕 높이 및 위치 조절 */
+    top: -55px;
+    height: 73px;
+
+    background-image: url('/assets/scenery/roof.png');
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: center;
+
+    pointer-events: none;
+    z-index: 4;
+}
+
+/* 벽면과 바닥을 프레임보다 앞에 표시 */
+#wall-grid,
+#house-grid {
+    position: relative;
+    z-index: 1;
+}
+
+/* 기본 벽지, 바닥 및 잔디 텍스처 */
+
+/* 기본 크림 벽지 PNG 적용 */
+#wall-grid {
+
+    /* 수정: 벽면을 가로로 넓게 표시 */
+    aspect-ratio: 8 / 1.5;
+
+    background-image: url('/assets/textures/56.png');
+    background-size: 72px 72px;
+    background-repeat: repeat;
+    background-position: center;
+}
+
+/* 기본 원목 바닥 PNG 적용 */
+#house-grid {
+
+    /* 수정: 집 내부를 가로로 넓게 표시 */
+    aspect-ratio: 8 / 3.9;
+
+    background-image: url('/assets/textures/59.png');
+    background-size: 120px 120px;
+    background-repeat: repeat;
+    background-position: center;
+}
+
+/* 마당 잔디 PNG 적용 */
+#garden-grid {
+    background-image: url('/assets/textures/grass.png');
+    background-size: 100px 100px;
+    background-repeat: repeat;
+    background-position: center;
+}
+
+/* 마당 외곽 테두리 */
+/* 기존 마당 크기 유지 */
+.garden-area {
+    border: 5px solid #a4b789;
+
+    box-shadow:
+        0 0 0 2px #d9e2bc,
+        0 4px 8px #71875c33;
+}
+
+/*
+ * 상품별 벽지 및 바닥 텍스처는
+ * furniture.js의 renderRoomDesign()에서 직접 적용
+ */
+
+
+/* 배치 격자선 디자인 */
+
+/* 격자선 기본 투명도 */
+#wall-grid::before,
+#house-grid::before,
+#garden-grid::before {
+    opacity: 0.48;
+    pointer-events: none;
+}
+
+/* 마우스를 올리면 격자선 강조 */
+#wall-grid:hover::before,
+#house-grid:hover::before,
+#garden-grid:hover::before {
+    opacity: 1;
+}
+
+
+/* 농사 및 작물 이미지 */
+
+/* 밭 위에 표시되는 성장 단계별 작물 이미지 */
+.placed-furniture img.crop-visual {
+    position: absolute;
+
+    left: 50%;
+    top: 35%;
+
+    width: 76%;
+    height: 76%;
+
+    max-width: 76%;
+    max-height: 76%;
+
+    object-fit: contain;
+
+    transform: translate(-50%, -50%);
+
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* 씨앗 선택 카드 이미지 */
+.seed-card .seed-icon {
+    width: 42px;
+    height: 42px;
+
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+/* 씨앗 이름 및 보유 수량 */
+.seed-card > span {
+    flex: 1;
+}
+
+
+/* 캐릭터 안내창 디자인 */
+#homeGuideContainer .character-guide {
+    background: linear-gradient(
+        110deg,
+        #f4e7d7,
+        #e8d2b9
+    );
+}
+
+
+/* 모바일 반응형 화면 */
+@media (max-width: 600px) {
+
+    /* 메인 콘텐츠 여백 */
+    #game-screen main {
+        padding: 6px;
+    }
+
+    /* 집 내부 및 마당 여백 */
+    #inside,
+    #outside {
+        padding: 6px;
+    }
+
+    /* 상단 헤더 */
+    #game-screen header {
+        padding: 8px 80px 8px 10px;
+
+        /* 추가: 로그아웃 영역 높이 확보 */
+        min-height: 90px;
+        box-sizing: border-box;
+    }
+
+    /* 게임 제목 */
+    #game-screen header h1 {
+        font-size: 23px;
+    }
+
+    /* 수정: 프로필 및 로그아웃 영역 */
+    #game-screen .account-controls {
+        top: 50%;
+        right: 5px;
+        width: 70px;
+
+        transform: translateY(-50%);
+    }
+
+    /* 추가: 모바일 로그아웃 버튼 */
+    #logoutBtn {
+        position: static;
+        margin: 0;
+        padding: 3px 8px;
+        font-size: 10px;
+        line-height: 1.2;
+    }
+
+    /* 추가: 모바일 집 프레임 여백 조절 */
+    .game-area {
+        padding: 16px 22px 18px;
+        margin-top: 55px;
+    }
+
+    /* 추가: 모바일 지붕 크기 조절 */
+    .game-area::before {
+        top: -55px;
+        height: 70px;
+    }
+
+    /* 하단 메뉴 버튼 */
+    #game-screen nav button {
+        min-width: 0;
+        padding: 5px 8px;
+        font-size: 12px;
+    }
+
+    /* 하단 메뉴 아이콘 */
+    #game-screen nav img {
+        width: 22px;
+        height: 22px;
+    }
+
+    /* 캐릭터 안내창 */
+    #homeGuideContainer .character-guide {
+        padding: 10px 110px 10px 12px;
+    }
+
+    /* 캐릭터 안내 이미지 */
+    #homeGuideContainer .character-guide-image {
+        width: 105px;
+        height: 120px;
+        right: 4px;
+    }
+
+    /* 캐릭터 안내 메시지 */
+    #homeGuideContainer .character-guide-message {
+        font-size: 13px;
+    }
+}
+
+
+/* 데스크톱 화면 높이 최적화 */
+@media (min-width: 601px) {
+
+    /* 수정: 프로필과 로그아웃 버튼을 포함하는 헤더 */
+    #game-screen header {
+        position: relative;
+        box-sizing: border-box;
+
+        padding: 8px 110px;
+        min-height: 90px;
+    }
+
+    #game-screen header h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+    }
+
+    /* 추가: 프로필 영역을 헤더 안쪽에 배치 */
+    #game-screen .account-controls {
+        position: absolute;
+
+        top: 50%;
+        right: 20px;
+
+        transform: translateY(-50%);
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+    }
+
+    /* 추가: 로그아웃 버튼 위치 및 크기 조절 */
+    #logoutBtn {
+        position: static;
+
+        padding: 3px 8px;
+        margin: 0;
+
+        font-size: 11px;
+        line-height: 1.2;
+    }
+
+    /* 메인 콘텐츠 */
+    #game-screen main {
+        padding: 6px 20px;
+    }
+
+    /* 집 내부 및 마당 여백 */
+    #inside,
+    #outside {
+        padding: 6px 15px;
+    }
+
+    /* 집 내부 및 마당 제목 */
+    #inside h2,
+    #outside h2 {
+        margin: 0 0 4px;
+        font-size: 20px;
+    }
+
+    /* 하단 메뉴 높이 축소 */
+    #game-screen nav {
+        padding: 3px;
+    }
+
+    #game-screen nav button {
+        margin: 2px;
+        padding: 5px 12px;
+    }
+
+    /* 캐릭터 안내창 여백 조절 */
+    #homeGuideContainer {
+        margin-top: 6px;
+        margin-bottom: 4px;
+    }
+
+    #homeGuideContainer .character-guide {
+        min-height: 95px;
+        padding: 8px 165px 8px 18px;
+    }
+
+    #homeGuideContainer .character-guide-image {
+        width: 150px;
+        height: 150px;
+    }
+}

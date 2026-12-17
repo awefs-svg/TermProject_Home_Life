@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/css/farm.css">
     <link rel="stylesheet" href="/css/profile.css">
     <link rel="stylesheet" href="/css/guide.css">
+    <link rel="stylesheet" href="/css/graphics.css">
     <meta charset="UTF-8">
     <title>Home Life</title>
 </head>
@@ -93,8 +94,10 @@
     <div id="game-screen" hidden>
         <header> 
             <h1>어서와, 우리집!</h1>
-            <p>보유 코인 : <span id="user-coins">0</span> G</p>
-            
+            <p class="coin-display">
+                <img src="/assets/ui/coin.png" alt="골드">보유 코인 :
+                <span id="user-coins">0</span> G
+            </p>
             <!-- 우측 상단 프로필 및 로그아웃 -->
             <div class="account-controls">
                 <button id="profileBtn"
@@ -145,10 +148,21 @@
 
         <!-- 하단 메뉴 -->
         <nav>
-            <button onclick="showInside()">집 내부</button>
-            <button onclick="showOutside()">마당</button>
-            <button id="shopBtn">상점</button>
-            <button id="inventoryBtn">보관함</button>
+            <button onclick="showInside()">
+                <img src="/assets/ui/home.png" alt="">집 내부
+            </button>
+
+            <button onclick="showOutside()">
+                <img src="/assets/ui/garden.png" alt="">마당
+            </button>
+
+            <button id="shopBtn">
+                <img src="/assets/ui/shop.png" alt="">상점
+            </button>
+
+            <button id="inventoryBtn">
+                <img src="/assets/ui/inventory.png" alt="">보관함
+            </button>
         </nav>
         <div id="homeGuideContainer"></div>
     </div>
