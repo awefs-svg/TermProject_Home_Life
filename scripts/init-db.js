@@ -146,10 +146,9 @@ try {
             import.meta.url
         );
 
-        // 추가: 이미지가 없으면 기존 이모지 사용
+        // 이미지가 없으면 기존 이모지 사용
         const image_path = existsSync(imageFile)
-            ? `/${assetPath}`
-            : null;
+            ? `/${assetPath}` : null;
 
         console.log(
             '현재 등록 중인 상품:', id,

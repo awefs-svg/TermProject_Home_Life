@@ -76,7 +76,7 @@ app.post('/api/signup', (req, res) => {
             VALUES (?, ?, 200)
         `).run(username, storedPassword);
 
-        // 추가: 신규 회원 정보 조회
+        // 신규 회원 정보 조회
         const user = db.prepare(`
             SELECT id, username, nickname, character_type, coins
             FROM users
@@ -659,7 +659,7 @@ app.delete('/api/inventory/place/:id', requireAuth, (req, res) => {
     }
 });
 
-// 추가: 보유 아이템 판매
+// 보유 아이템 판매
 app.post('/api/inventory/sell', requireAuth, (req, res) => {
     const { inventory_id } = req.body ?? {};
     if (!Number.isSafeInteger(inventory_id) || inventory_id <= 0){

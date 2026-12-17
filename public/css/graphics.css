@@ -63,7 +63,7 @@
 
 /* 집 내부 및 마당 주변 배경 */
 
-/* 수정: 집 내부와 마당에 동일한 자연 배경 적용 */
+/* 집 내부와 마당에 동일한 자연 배경 적용 */
 #inside,
 #outside {
     background-image: url('/assets/scenery/background.png');
@@ -116,7 +116,7 @@
 
     pointer-events: none;
 
-    /* 수정: 프레임이 배경 뒤로 사라지는 문제 방지 */
+    /* 프레임이 배경 뒤로 사라지는 문제 방지 */
     z-index: 0;
 }
 
@@ -153,7 +153,7 @@
 /* 기본 크림 벽지 PNG 적용 */
 #wall-grid {
 
-    /* 수정: 벽면을 가로로 넓게 표시 */
+    /* 벽면을 가로로 넓게 표시 */
     aspect-ratio: 8 / 1.5;
 
     background-image: url('/assets/textures/56.png');
@@ -165,7 +165,7 @@
 /* 기본 원목 바닥 PNG 적용 */
 #house-grid {
 
-    /* 수정: 집 내부를 가로로 넓게 표시 */
+    /* 집 내부를 가로로 넓게 표시 */
     aspect-ratio: 8 / 3.9;
 
     background-image: url('/assets/textures/59.png');
@@ -282,7 +282,7 @@
     #game-screen header {
         padding: 8px 80px 8px 10px;
 
-        /* 추가: 로그아웃 영역 높이 확보 */
+        /* 로그아웃 영역 높이 확보 */
         min-height: 90px;
         box-sizing: border-box;
     }
@@ -292,7 +292,7 @@
         font-size: 23px;
     }
 
-    /* 수정: 프로필 및 로그아웃 영역 */
+    /* 프로필 및 로그아웃 영역 */
     #game-screen .account-controls {
         top: 50%;
         right: 5px;
@@ -301,7 +301,7 @@
         transform: translateY(-50%);
     }
 
-    /* 추가: 모바일 로그아웃 버튼 */
+    /* 모바일 로그아웃 버튼 */
     #logoutBtn {
         position: static;
         margin: 0;
@@ -310,13 +310,13 @@
         line-height: 1.2;
     }
 
-    /* 추가: 모바일 집 프레임 여백 조절 */
+    /* 모바일 집 프레임 여백 조절 */
     .game-area {
         padding: 16px 22px 18px;
         margin-top: 55px;
     }
 
-    /* 추가: 모바일 지붕 크기 조절 */
+    /* 모바일 지붕 크기 조절 */
     .game-area::before {
         top: -55px;
         height: 70px;
@@ -357,7 +357,7 @@
 /* 데스크톱 화면 높이 최적화 */
 @media (min-width: 601px) {
 
-    /* 수정: 프로필과 로그아웃 버튼을 포함하는 헤더 */
+    /* 프로필과 로그아웃 버튼을 포함하는 헤더 */
     #game-screen header {
         position: relative;
         box-sizing: border-box;
@@ -371,7 +371,7 @@
         font-size: 28px;
     }
 
-    /* 추가: 프로필 영역을 헤더 안쪽에 배치 */
+    /* 프로필 영역을 헤더 안쪽에 배치 */
     #game-screen .account-controls {
         position: absolute;
 
@@ -386,7 +386,7 @@
         gap: 2px;
     }
 
-    /* 추가: 로그아웃 버튼 위치 및 크기 조절 */
+    /* 로그아웃 버튼 위치 및 크기 조절 */
     #logoutBtn {
         position: static;
 
@@ -451,7 +451,7 @@
 
     color: #705344;
     font-family: 'Jua', sans-serif;
-    white-space: nowrap; /* 수정: 제목 줄바꿈 방지 */
+    white-space: nowrap; /* 제목 줄바꿈 방지 */
 }
 
 /* PNG 나뭇잎 리소스 적용 */
@@ -477,7 +477,7 @@
     transform: scaleX(-1);
 }
 
-/* 수정: 로그인 화면 제목 크기 조절 */
+/* 로그인 화면 제목 크기 조절 */
 #auth-screen .decorated-title {
     font-size: clamp(20px, 5vw, 28px);
     gap: 6px;

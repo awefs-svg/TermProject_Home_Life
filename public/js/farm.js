@@ -1,4 +1,4 @@
-// 추가: 농사 시스템 화면 및 동작
+// 농사 시스템 화면 및 동작
 
 const farmModal = document.getElementById('farmModal');
 const seedItems = document.getElementById('seedItems');
