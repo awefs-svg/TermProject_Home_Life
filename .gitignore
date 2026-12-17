@@ -1,3 +1,13 @@
 node_modules/
 data/*.sqlite
 data/jwt-secret.txt
+
+# SQLite 임시 파일 제외
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.sqlite-journal
+
+# 환경변수 및 비밀정보 파일 제외
+.env
+.env.*
+!.env.example
