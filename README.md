@@ -388,7 +388,7 @@ docker run --rm home-life:v1 npm test
 | 성공 | 49 | 49 | 49 |
 | 실패 | 0 | 0 | 0 |
 | 성공률 | 100% | 100% | 100% |
-| 실행 시간 | 약 18.43초 | 약 7.13초 | 약 13.91초 |
+| 실행 시간 | 약 18.43초 | 약 7.13초 | 약 17.65초 |
 
 Windows 개발 환경, 로컬 Docker 컨테이너 및 JCloud 배포 환경에서 자동화 통합 테스트를 실행했으며, 모든 환경에서 49개의 테스트가 정상적으로 통과했습니다.
 
@@ -515,8 +515,8 @@ JCloud의 Ubuntu 24.04 LTS 인스턴스와 Docker를 활용하여 웹 서비스�
 ```
 git clone https://github.com/awefs-svg/TermProject_Home_Life.git
 cd TermProject_Home_Life
-docker build -t home-life:v1 .
-docker run -d --name home-life-container --restart unless-stopped -p 8080:3000 -v home-life-data:/app/data home-life:v1
+sudo docker build -t home-life:v1 .
+sudo docker run -d --name home-life-container --restart unless-stopped -p 8080:3000 -v home-life-data:/app/data home-life:v1
 ```
 
 ### 12-2. 배포 주소
