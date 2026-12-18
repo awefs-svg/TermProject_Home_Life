@@ -566,17 +566,5 @@ AI가 제안한 내용을 실제 프로젝트 구조에 맞게 검토 및 수정
 **GitHub 저장소**
 : https://github.com/awefs-svg/TermProject_Home_Life
 
-**최종 보고서**
-: docs/report.pdf (작성 및 추가 예정)
-
-**시연 영상**
-: 1~3분 시연 영상 링크 (제작 후 기재 예정)
-
 **JCloud 배포 주소**
-: 배포 완료 후 기재 예정
-
-**채점용 테스트 계정**
-: LMS 제출란에 별도로 작성 예정
-
-**제출 기준 Commit SHA**
-: 최종 제출 시점의 main 브랜치 커밋 SHA 기재 예정
+: http://s.jedutools.io:54078

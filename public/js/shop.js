@@ -102,10 +102,26 @@ async function buyShopItem(itemId) {
         shopMessage.textContent = data.message;
 
         if (!response.ok) {
+            if (data.message === '코인이 부족합니다.') {
+                showGuideMessage(
+                    'shop',
+                    '앗! 코인이 부족해. 농작물을 판매해서 코인을 모아 보자!',
+                    'talking'
+                );
+            } else {
+                showGuideMessage(
+                    'shop',
+                    data.message || '구매하지 못했어. 다시 확인해 보자!',
+                    'talking'
+                );
+            }
             return;
         }
         // 기존 사용자 정보 조회 함수 재사용
         await loadUser();
+
+        // 상품 구매 후 최신 보관함 정보 갱신
+        await loadInventoryItems();
 
         // 구매 성공 시 캐릭터 안내 및 표정 변경
         showGuideMessage(
@@ -114,6 +130,12 @@ async function buyShopItem(itemId) {
     } catch (error) {
         console.error(error);
         shopMessage.textContent = '구매 중 오류가 발생했습니다.';
+        // 통신 및 처리 오류 발생 시 안내 메시지 변경
+        showGuideMessage(
+            'shop',
+            '문제가 발생했어. 잠시 후 다시 시도해 줘!',
+            'basic'
+        );
     } finally {
         isBuying = false;
         renderShopItems();
