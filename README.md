@@ -594,3 +594,9 @@ AI가 제안한 내용을 실제 프로젝트 구조에 맞게 검토 및 수정
 
 **JCloud 배포 주소**
 : http://s.jedutools.io:54078
+
+**최종 보고서**
+: [report.pdf](docs/report.pdf)
+
+**시연 영상**
+: https://youtu.be/Hu_xJwOd06g
